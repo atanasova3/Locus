@@ -15,7 +15,7 @@ import { BlurView } from 'expo-blur';
 import styles from '../styles/interestsStyles';
 import { getInterestsLayoutMetrics } from '../utils/interestsLayout';
 
-export default function Interests({ visible, onClose }) {
+export default function Interests({ visible, onClose, onSelect }) {
   const { width, height } = useWindowDimensions();
   const layout = getInterestsLayoutMetrics(width, height);
   const [selectedType, setSelectedType] = useState([
@@ -34,7 +34,7 @@ export default function Interests({ visible, onClose }) {
     'Cafes & Bars',
     'Beaches',
     'Art galleries',
-    'Watter fun',
+    'Water fun',
     'Cycling',
     'Hiking',
     'Nature',
@@ -137,7 +137,10 @@ export default function Interests({ visible, onClose }) {
           {/* NEXT BUTTON */}
 
           <TouchableOpacity
-          onPress={onClose}
+          onPress={() => {
+              onSelect?.(selectedType);
+              onClose?.();
+            }}
             style={[
               styles.nextButton,
               {

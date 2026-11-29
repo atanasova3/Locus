@@ -10,7 +10,7 @@ import {
 
 import styles from "../styles/step5Styles";
 import { getStep5LayoutMetrics } from "../utils/step5Layout";
-import { useNavigation } from "@react-navigation/native";
+
 
 const OPTIONS = [
   "Save money",
@@ -21,20 +21,14 @@ const OPTIONS = [
   "Fun and entertainment",
 ];
 
-export default function Step5({ onClose}) {
+export default function Step5({ onClose, onNext }) {
   const { width, height } = useWindowDimensions();
   const layout = getStep5LayoutMetrics(width, height);
   const [selectedOption, setSelectedOption] = useState(null);
-  const navigation = useNavigation();
-
+  
  const handleNext = () => {
   if (!selectedOption) return;
-
-  onClose?.();
-
-  navigation.navigate("GeneratingTrip", {
-    selectedOption: selectedOption,
-  });
+  onNext?.(selectedOption);
 };
 
   return (

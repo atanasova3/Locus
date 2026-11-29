@@ -14,7 +14,9 @@ import { BlurView } from 'expo-blur';
 import styles from '../styles/travelPaceStyles';
 import { getTravelPaceLayoutMetrics } from '../utils/travelPaceLayout';
 
-export default function TravelPace({ visible, onClose }) {
+const PACE_OPTIONS = ["Relaxed", "Balanced", "Packed with activities"];
+
+export default function TravelPace({ visible, onClose, onSelect }) {
   const { width, height } = useWindowDimensions();
   const layout = getTravelPaceLayoutMetrics(width, height);
   const [rating, setRating] = useState(1);
@@ -61,11 +63,7 @@ export default function TravelPace({ visible, onClose }) {
  How active should your trip be?
 </Text>
 
-{[
-  "Relaxed",
-  "Balanced",
-  "Packed with activities",
-].map((option, index) => (
+{PACE_OPTIONS.map((option, index) => (
   <TouchableOpacity
     key={index}
     style={[styles.ratingRow, { marginBottom: layout.optionSpacing }]}
@@ -99,7 +97,10 @@ export default function TravelPace({ visible, onClose }) {
           {/* NEXT BUTTON */}
 
           <TouchableOpacity
-          onPress={onClose}
+          onPress={() => {
+              onSelect?.(PACE_OPTIONS[rating - 1]);
+              onClose?.();
+            }}
             style={[
               styles.nextButton,
               {

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   View,
@@ -15,7 +14,7 @@ import { BlurView } from 'expo-blur';
 import styles from '../styles/budgetStyles';
 import { getBudgetLayoutMetrics } from '../utils/budgetLayout';
 
-export default function Budget({ visible, onClose }) {
+export default function Budget({ visible, onClose, onSelect }) {
   const { width, height } = useWindowDimensions();
   const layout = getBudgetLayoutMetrics(width, height);
   const [budget, setBudget] = useState(2500);
@@ -85,7 +84,10 @@ export default function Budget({ visible, onClose }) {
           {/* SELECT BUTTON */}
 
           <TouchableOpacity
-          onPress={onClose}
+          onPress={() => {
+              onSelect?.(budget);
+              onClose?.();
+            }}
             style={[
               styles.selectButton,
               {

@@ -21,6 +21,7 @@ export default function Hotel2Popup({
   selectedType,
   onBackToHotel1,
   onSelectType,
+  onSelect,
 }) {
   const { width, height } = useWindowDimensions();
   const layout = getHotelPopupLayoutMetrics(width, height);
@@ -57,6 +58,15 @@ export default function Hotel2Popup({
         : [...prev, filter]
     );
   };
+  const handleSelect = () => {
+  const filtersText = selectedFilters.length
+    ? `, must have: ${selectedFilters.join(", ")}`
+    : "";
+  onSelect?.(
+    `${selectedType || "Accommodation"}, guest rating ${rating}+${filtersText}`
+  );
+  onClose?.();
+};
 
   return (
     <Modal
@@ -304,7 +314,7 @@ export default function Hotel2Popup({
           {/* NEXT BUTTON */}
 
           <TouchableOpacity
-          onPress={onClose}
+          onPress={handleSelect}
             style={[
               styles.nextButton,
               {

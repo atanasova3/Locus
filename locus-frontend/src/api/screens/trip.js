@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from "react";
 import {
   Modal,
@@ -18,12 +17,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import tripStyles from "../styles/tripStyles";
 import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
-import Timeline from "../components/timeline";
 import { Ionicons } from "@expo/vector-icons";
 
 const styles = tripStyles;
-
-export default function TripPopup({ visible, onClose }) {
+function TripModal({ visible, onClose, trip }) {
   const { width, height } = useWindowDimensions();
 
   const {
@@ -114,17 +111,16 @@ export default function TripPopup({ visible, onClose }) {
     speakingTextMarginTop,
   } = getTripLayoutMetrics(width, height);
 
-  const tripDays = [
-    { id: 1, date: "14", weekday: "M" },
-    { id: 2, date: "15", weekday: "T" },
-    { id: 3, date: "16", weekday: "W" },
-    { id: 4, date: "17", weekday: "T" },
-    { id: 5, date: "18", weekday: "F" },
-    { id: 6, date: "19", weekday: "S" },
-    { id: 7, date: "20", weekday: "S" },
-  ];
+  const tripDays =
+  trip?.days?.map((d) => ({
+    id: d.id,
+    date: d.date,
+    weekday: d.weekday,
+  })) ?? [];
 
   const [selectedDay, setSelectedDay] = useState(1);
+  const currentItems =
+    trip?.days?.find((d) => d.id === selectedDay)?.items ?? [];
   const [message, setMessage] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
@@ -395,11 +391,88 @@ export default function TripPopup({ visible, onClose }) {
                     </Pressable>
                   )}
 
-                  <Timeline
-                    rowHeight={20 * scale}
-                    rowGap={20 * scale}
-                    pointCount={5}
-                  />
+                  <ScrollView
+                    scrollEnabled={timelineOpen}
+                    nestedScrollEnabled
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{
+                      paddingHorizontal: 16 * scale,
+                      paddingRight: 30 * scale,
+                      paddingTop: 4 * scale,
+                    }}
+                  >
+                    {currentItems.length === 0 ? (
+                      <Text
+                        style={{
+                          color: "#F5F1D1",
+                          fontSize: 13 * scale,
+                        }}
+                      >
+                        No itinerary yet
+                      </Text>
+                    ) : (
+                      currentItems.map((item, i) => (
+                        <View
+                          key={`${item.time}-${i}`}
+                          style={{
+                            flexDirection: "row",
+                            marginBottom: 14 * scale,
+                          }}
+                        >
+                          <View
+                            style={{
+                              alignItems: "center",
+                              marginRight: 10 * scale,
+                            }}
+                          >
+                            <View
+                              style={{
+                                width: 10 * scale,
+                                height: 10 * scale,
+                                borderRadius: 5 * scale,
+                                backgroundColor: "#CF928A",
+                                marginTop: 4 * scale,
+                              }}
+                            />
+                            {i < currentItems.length - 1 && (
+                              <View
+                                style={{
+                                  width: 2,
+                                  flex: 1,
+                                  marginTop: 4 * scale,
+                                  backgroundColor: "rgba(207,146,138,0.45)",
+                                }}
+                              />
+                            )}
+                          </View>
+
+                          <View style={{ flex: 1 }}>
+                            <Text
+                              style={{
+                                color: "#F5F1D1",
+                                fontSize: 14 * scale,
+                                fontFamily: "Inter_700Bold",
+                              }}
+                            >
+                              {item.time} · {item.title}
+                            </Text>
+                            {!!item.description && (
+                              <Text
+                                style={{
+                                  color: "#F3DCC3",
+                                  fontSize: 12 * scale,
+                                  fontFamily: "Inter_400Regular",
+                                  marginTop: 2 * scale,
+                                }}
+                              >
+                                {item.description}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      ))
+                    )}
+                  </ScrollView>
                 </Animated.View>
               </Pressable>
             )}
@@ -922,5 +995,14 @@ export default function TripPopup({ visible, onClose }) {
         </LinearGradient>
       </View>
     </Modal>
+  );
+}
+export default function ReadyTripScreen({ navigation, route }) {
+  return (
+    <TripModal
+      visible
+      trip={route.params?.trip}
+      onClose={() => navigation.replace("Home")}
+    />
   );
 }
