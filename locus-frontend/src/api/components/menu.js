@@ -181,6 +181,7 @@ export default function Menu() {
 >
   <Steps
     onClose={() => setStepOneVisible(false)}
+    onComplete={(answers) => navigation.navigate("GeneratingTrip", { answers })}
   />
 </Modal>
 

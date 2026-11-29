@@ -15,21 +15,17 @@ import { BlurView } from 'expo-blur';
 import styles from '../styles/travelStyleStyles';
 import { getTravelStyleLayoutMetrics } from '../utils/travelStyleLayout';
 
-export default function TravelStyle({ visible, onClose }) {
+export default function TravelStyle({ visible, onClose, onSelect }) {
   const { width, height } = useWindowDimensions();
   const layout = getTravelStyleLayoutMetrics(width, height);
-  const [selectedType, setSelectedType] = useState([
-  'Beaches',
-  'Relaxation',
-  'Culture',
-]);
+  const [selectedType, setSelectedType] = useState([]);
 
   const types = [
     'Mountains',
     'History',
     'Beaches',
     'Food',
-    'Atractions',
+    'Attractions',
     'Romance',
     'Nature',
     'Nightlife',
@@ -128,7 +124,10 @@ export default function TravelStyle({ visible, onClose }) {
           {/* NEXT BUTTON */}
 
           <TouchableOpacity
-            onPress={onClose}
+            onPress={() => {
+              onSelect?.(selectedType);
+              onClose?.();
+            }}
             style={[
               styles.nextButton,
               {

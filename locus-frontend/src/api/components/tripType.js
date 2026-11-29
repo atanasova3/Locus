@@ -14,11 +14,12 @@ import { BlurView } from 'expo-blur';
 import styles from '../styles/tripTypeStyles';
 import { getTripTypeLayoutMetrics } from '../utils/tripTypeLayout';
 
-export default function TripType({ visible, onClose }) {
+export default function TripType({ visible, onClose, onSelect }) {
   const { width, height } = useWindowDimensions();
   const layout = getTripTypeLayoutMetrics(width, height);
-  const [selectedType, setSelectedType] = useState('Hotel');
-  const [rating, setRating] = useState(9);
+
+  const [selectedType, setSelectedType] = useState(null);
+  const [rating, setRating] = useState(null);
 
   const types = [
     'Plane',
@@ -28,6 +29,17 @@ export default function TripType({ visible, onClose }) {
     'Cruise',
     'Ferry',
   ];
+
+  const preferences = ["Direct flights only", "Cheapest option", "Fastest option"];
+
+  const handleSelect = () => {
+    const choices = [
+      selectedType,
+      rating ? preferences[rating - 1] : null,
+    ].filter(Boolean);
+    onSelect?.(choices);
+    onClose?.();
+  };
 
   return (
     <Modal
@@ -115,11 +127,7 @@ export default function TripType({ visible, onClose }) {
   How would you prefer to travel?
 </Text>
 
-{[
-  "Direct flights only",
-  "Cheapest option",
-  "Fastest option",
-].map((option, index) => (
+{preferences.map((option, index) => (
   <TouchableOpacity
     key={index}
     style={[styles.ratingRow, { marginBottom: layout.optionSpacing }]}

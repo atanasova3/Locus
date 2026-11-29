@@ -9,9 +9,8 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
+import { useNavigation, useRoute } from "@react-navigation/native";
 import StartLogo from "../components/startLogo";
 import StartText from "../components/startText";
 import startStyles from "../styles/helloStyles";
@@ -21,6 +20,7 @@ const styles = startStyles;
 
 export default function StartScreen() {
   const navigation = useNavigation();
+  const { params } = useRoute();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
 
@@ -69,10 +69,10 @@ export default function StartScreen() {
         useNativeDriver: true,
       }),
     ]).start(({ finished }) => {
-      if (finished) {
-        /////////////////////////////////////////
-      }
-    });
+  if (finished) {
+    navigation.replace("Trip", { trip: params?.trip });
+  }
+});
   };
 
   const pan = useRef(

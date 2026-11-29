@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 import {
   View,
@@ -10,12 +9,16 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import generatingStyles from "../styles/generatingStyles";
 import { getGeneratingLayoutMetrics } from "../utils/generatingLayout";
+import { generateTrip } from "../utils/tripApi";
 
 export default function GeneratingTrip() {
   const { width, height } = useWindowDimensions();
   const layout = getGeneratingLayoutMetrics(width, height);
+  const navigation = useNavigation();
+  const { params } = useRoute();
 
   const dots = useRef([
     new Animated.Value(0.3),
@@ -23,6 +26,7 @@ export default function GeneratingTrip() {
     new Animated.Value(0.3),
   ]).current;
 
+  // DOTS ANIMATION
   useEffect(() => {
     const animations = dots.map((dot, index) =>
       Animated.loop(
@@ -51,23 +55,43 @@ export default function GeneratingTrip() {
     };
   }, [dots]);
 
+  // ASK THE AI FOR THE TRIP, THEN GO TO START TRIP
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        console.log("SENDING TO AI:", params?.answers);
+        const trip = await generateTrip(params?.answers || {});
+        console.log("TRIP RECEIVED:", trip?.title);
+
+        if (!cancelled) {
+          navigation.replace("StartTrip", { trip });
+        }
+      } catch (e) {
+        console.log("GENERATION FAILED:", e.message);
+        if (!cancelled) {
+          navigation.goBack();
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <View style={generatingStyles.screen}>
       <StatusBar barStyle="light-content" />
 
       <LinearGradient
-          colors={[
-              "#405D38",
-              "#806959",
-              "#9C6E68",
-              "#996C66",
-            ]}
-            locations={[0, 0.54, 0.67, 0.92]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
+        colors={["#405D38", "#806959", "#9C6E68", "#996C66"]}
+        locations={[0, 0.54, 0.67, 0.92]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
         style={generatingStyles.gradient}
       >
-
         <View
           style={[
             generatingStyles.content,
@@ -81,9 +105,7 @@ export default function GeneratingTrip() {
           <View
             style={[
               generatingStyles.illustrationContainer,
-              {
-                height: layout.illustrationHeight,
-              },
+              { height: layout.illustrationHeight },
             ]}
           >
             <Image

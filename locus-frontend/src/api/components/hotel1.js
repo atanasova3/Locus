@@ -15,7 +15,7 @@ import { BlurView } from 'expo-blur';
 import styles from '../styles/hotelPopupStyles';
 import { getHotelPopupLayoutMetrics } from '../utils/hotelPopupLayout';
 
-export default function Hotel1Popup({ visible, onClose, onOpenHotel2 }) {
+export default function Hotel1Popup({ visible, onClose, onOpenHotel2, onSelect }) {
   const { width, height } = useWindowDimensions();
   const layout = getHotelPopupLayoutMetrics(width, height);
   const [selectedType, setSelectedType] = useState('Hotel');
@@ -52,6 +52,14 @@ export default function Hotel1Popup({ visible, onClose, onOpenHotel2 }) {
         : [...prev, filter]
     );
   };
+  
+  const handleSelect = () => {
+  const filtersText = selectedFilters.length
+    ? `, must have: ${selectedFilters.join(", ")}`
+    : "";
+  onSelect?.(`Hotel, ${rating}-star${filtersText}`);
+  onClose?.();
+};
 
   return (
     <Modal
@@ -299,7 +307,7 @@ export default function Hotel1Popup({ visible, onClose, onOpenHotel2 }) {
           {/* NEXT BUTTON */}
 
           <TouchableOpacity
-            onPress={onClose}
+            onPress={handleSelect}
             style={[
               styles.nextButton,
               {

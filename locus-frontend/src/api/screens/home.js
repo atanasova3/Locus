@@ -23,14 +23,12 @@ import MyProfile from "../components/myProfile";
 import YourGuide from "../components/yourGuide";
 import homeStyles from "../styles/homeStyles";
 import { getHomeLayoutMetrics } from "../utils/homeLayout";
+import { useNavigation } from "@react-navigation/native";
 
 const styles = homeStyles;
 
-
-
-
-
 export default function HomeScreen() {
+  const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const [tripPopupVisible, setTripPopupVisible] = useState(false);
   const [StepsVisible, setStepsVisible] = useState(false);
@@ -480,9 +478,12 @@ export default function HomeScreen() {
   onClose={() => setTripPopupVisible(false)}
 />
 <Steps
-        visible={StepsVisible}
-        onClose={() => setStepsVisible(false)}
-      />
+  visible={StepsVisible}
+  onClose={() => setStepsVisible(false)}
+  onComplete={(answers) => {
+    navigation.navigate("GeneratingTrip", { answers });
+  }}
+/>
 
       {myProfileVisible && (
   <MyProfile
