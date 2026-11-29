@@ -520,4 +520,135 @@ async function generateTrip(answers) {
   return trip;
 }
 
-module.exports = { generateTrip, buildPrompt };
+// ----------------------------------------------------------------
+// TRIP CHAT: answer questions about a plan, or rewrite it on request.
+// ----------------------------------------------------------------
+
+const ASK_TOKENS = [3000, 6000];
+const EDIT_TOKENS = [20000, 32000, 32000];
+const CHAT_ATTEMPTS = 3;
+
+function compactTrip(trip) {
+  return {
+    title: trip?.title || "",
+    destination: trip?.destination || "",
+    days: (Array.isArray(trip?.days) ? trip.days : []).map((d) => ({
+      id: d.id,
+      date: d.date,
+      weekday: d.weekday,
+      items: (Array.isArray(d.items) ? d.items : []).map((it) => ({
+        time: it.time,
+        title: it.title,
+        description: it.description,
+        lat: it.lat,
+        lng: it.lng,
+      })),
+    })),
+  };
+}
+
+function historyLines(history) {
+  if (!Array.isArray(history) || !history.length) return "";
+  return history
+    .slice(-6)
+    .map((m) => `${m.sender === "user" ? "Traveler" : "Loki"}: ${String(m.text).slice(0, 400)}`)
+    .join("\n");
+}
+
+function normalizeEditedTrip(json, original) {
+  const days = Array.isArray(json?.days)
+    ? json.days.filter((d) => Array.isArray(d.items) && d.items.length > 0)
+    : [];
+  if (!original?.days?.length || days.length !== original.days.length) return null;
+
+  return {
+    title:
+      typeof json.title === "string" && json.title.trim()
+        ? json.title.trim()
+        : original.title,
+    destination: json.destination || original.destination,
+    days: days.map((d, i) => {
+      const source = original.days[i];
+      return {
+        ...source,
+        id: source.id,
+        day: source.day,
+        date: source.date,
+        weekday: source.weekday,
+        items: d.items.map((it) => ({
+          ...it,
+          time: it.time || "",
+          title: it.title || "",
+          description: it.description || "",
+        })),
+      };
+    }),
+  };
+}
+
+async function chatAboutTrip({ trip, message, mode = "ask", history = [] }) {
+  if (!trip?.days?.length) throw new Error("There is no trip to talk about yet");
+  if (!message || !String(message).trim()) throw new Error("The message is empty");
+
+  const question = String(message).trim();
+  const plan = JSON.stringify(compactTrip(trip));
+  const conversation = historyLines(history);
+  const editing = mode === "edit";
+
+  const prompt = editing
+    ? `You are updating an existing trip plan. Apply the traveler's requested change and return the COMPLETE updated plan.\n\nCURRENT TRIP (JSON):\n${plan}\n\nREQUESTED CHANGE:\n${question}\n\nRULES:\n- Keep exactly ${trip.days.length} days, with the same day id, date and weekday for each day.\n- Keep the rest of the itinerary: only change what the request asks about.\n- Keep 11-14 items per day, from waking up to going to bed, including breakfast, travel steps, lunch, rest, dinner and bed.\n- If an activity, meal or place is replaced or added, recalculate the times of the following items so the day stays chronological, realistic and non-overlapping, and correct the travel minutes mentioned in descriptions.\n- Use real, existing places with real coordinates. Never contradict the traveler's fixed bookings, dates or destinations.\n- Descriptions stay specific and useful (1-3 sentences).\n\nRespond ONLY with a raw JSON object, no markdown, in exactly this shape:\n{"title":"string","destination":"string","days":[{"id":1,"date":"14","weekday":"M","items":[{"time":"07:30 AM","title":"string","description":"string","lat":0,"lng":0}]}]}`
+    : `You are Loki, the traveler's trip assistant. Answer the question using the itinerary below. Be concrete: cite the day, time and place from the plan whenever possible. If the plan does not contain the answer, say so and give a short practical suggestion instead.\n\nTRIP (JSON):\n${plan}\n${conversation ? `\nCONVERSATION SO FAR:\n${conversation}\n` : ""}\nQUESTION:\n${question}\n\nRespond ONLY with a raw JSON object, no markdown: {"answer":"your answer in the traveler's language, max 120 words"}`;
+
+  const tokens = editing ? EDIT_TOKENS : ASK_TOKENS;
+  let lastError;
+
+  for (let attempt = 1; attempt <= CHAT_ATTEMPTS; attempt++) {
+    try {
+      const out = await callModel(prompt, tokens[Math.min(attempt - 1, tokens.length - 1)], attempt);
+      if (out.finishReason === "length") {
+        throw new Error("the answer was cut off");
+      }
+
+      const json = extractJson(out.content);
+
+      if (!editing) {
+        if (!json.answer || typeof json.answer !== "string") {
+          throw new Error("the assistant returned no answer");
+        }
+        return { answer: json.answer.trim() };
+      }
+
+      const updated = normalizeEditedTrip(json, trip);
+      if (!updated) throw new Error("the updated plan came back incomplete");
+
+      console.log(
+        `TRIP EDIT OK via ${out.model} (${updated.days.length} day(s), ` +
+          `${updated.days.reduce((n, d) => n + d.items.length, 0)} items)`
+      );
+      return {
+        answer: "Done - I updated your plan. Open the timeline to see the new schedule.",
+        trip: updated,
+      };
+    } catch (e) {
+      lastError = e;
+      console.error(`TRIP CHAT ATTEMPT ${attempt}/${CHAT_ATTEMPTS} failed:`, e.message);
+      if (e.retryable === false || e.quotaExhausted) break;
+      if (attempt < CHAT_ATTEMPTS) {
+        await new Promise((r) => setTimeout(r, e.timeout ? 1000 : 2500 * attempt));
+      }
+    }
+  }
+
+  if (lastError?.quotaExhausted) {
+    throw new Error(
+      "The AI model's free daily quota is used up. Try again after the daily reset " +
+        "(around midnight UTC), or add credits at openrouter.ai/settings/credits."
+    );
+  }
+  if (lastError?.timeout) {
+    throw new Error("The AI model was too slow to answer. Please try again.");
+  }
+  throw lastError;
+}
+
+module.exports = { generateTrip, buildPrompt, chatAboutTrip };

@@ -17,10 +17,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import tripStyles from "../styles/tripStyles";
 import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
+import { chatAboutTrip } from "../utils/tripApi";
 import { Ionicons } from "@expo/vector-icons";
 
 const styles = tripStyles;
-function TripModal({ visible, onClose, trip }) {
+function TripModal({ visible, onClose, trip: initialTrip }) {
   const { width, height } = useWindowDimensions();
 
   const {
@@ -111,12 +112,15 @@ function TripModal({ visible, onClose, trip }) {
     speakingTextMarginTop,
   } = getTripLayoutMetrics(width, height);
 
+  // The plan lives in state so an edit from the chat can replace it in place.
+  const [trip, setTrip] = useState(initialTrip ?? null);
+
   const tripDays =
-  trip?.days?.map((d) => ({
-    id: d.id,
-    date: d.date,
-    weekday: d.weekday,
-  })) ?? [];
+    trip?.days?.map((d) => ({
+      id: d.id,
+      date: d.date,
+      weekday: d.weekday,
+    })) ?? [];
 
   const [selectedDay, setSelectedDay] = useState(1);
   const currentItems =
@@ -129,6 +133,17 @@ function TripModal({ visible, onClose, trip }) {
   const [calendarHeight, setCalendarHeight] = useState(0);
   const [chatMessages, setChatMessages] = useState([]);
   const [voiceMode, setVoiceMode] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [sending, setSending] = useState(false);
+  const chatScrollRef = useRef(null);
+
+  // An edit can drop the day the traveler was looking at.
+  useEffect(() => {
+    if (!trip?.days?.length) return;
+    if (!trip.days.some((d) => d.id === selectedDay)) {
+      setSelectedDay(trip.days[0].id);
+    }
+  }, [trip, selectedDay]);
 
   const assistantHeight = useRef(
     new Animated.Value(assistantMinHeight)
@@ -206,21 +221,61 @@ function TripModal({ visible, onClose, trip }) {
     });
   };
 
-  // SEND MESSAGE
-  const sendMessage = () => {
-    if (!message.trim()) return;
+  // SEND MESSAGE: ask a question, or edit the plan in "edit" mode
+  const sendMessage = async () => {
+    const text = message.trim();
+    if (!text || sending) return;
+
+    const mode = editMode ? "edit" : "ask";
+    const history = chatMessages.slice(-6).map((m) => ({
+      sender: m.sender,
+      text: m.text,
+    }));
 
     setChatMessages((previous) => [
       ...previous,
       {
-        id: Date.now().toString(),
-        text: message.trim(),
+        id: `${Date.now()}-user`,
+        text,
         sender: "user",
       },
     ]);
-
-    console.log("Message:", message);
     setMessage("");
+    setSending(true);
+
+    try {
+      const result = await chatAboutTrip({ trip, message: text, mode, history });
+
+      if (mode === "edit" && result.trip) {
+        setTrip(result.trip);
+        // Show the rewritten plan instead of leaving the chat covering it.
+        closeChat();
+      }
+
+      setChatMessages((previous) => [
+        ...previous,
+        {
+          id: `${Date.now()}-assistant`,
+          text:
+            result.answer ||
+            (mode === "edit"
+              ? "Done - I updated your plan."
+              : "Sorry, I could not find an answer to that."),
+          sender: "assistant",
+        },
+      ]);
+    } catch (e) {
+      setChatMessages((previous) => [
+        ...previous,
+        {
+          id: `${Date.now()}-error`,
+          text: `Sorry, I could not do that: ${e.message}`,
+          sender: "assistant",
+        },
+      ]);
+    } finally {
+      setSending(false);
+    }
   };
 
   // VOICE MODE ANIMATIONS
@@ -774,6 +829,10 @@ function TripModal({ visible, onClose, trip }) {
                       {/* CHAT HISTORY */}
                       {!voiceMode && (
                         <ScrollView
+                          ref={chatScrollRef}
+                          onContentSizeChange={() =>
+                            chatScrollRef.current?.scrollToEnd({ animated: true })
+                          }
                           style={[
                             styles.chatScroll,
                             {
@@ -812,6 +871,23 @@ function TripModal({ visible, onClose, trip }) {
                             </Text>
                           </View>
 
+                          {editMode && (
+                            <Text
+                              style={[
+                                styles.chatText,
+                                {
+                                  fontSize: chatTextFontSize,
+                                  lineHeight: chatTextLineHeight,
+                                  marginBottom: chatBubbleMarginBottom,
+                                  fontStyle: "italic",
+                                },
+                              ]}
+                            >
+                              Edit mode: tell me what to change in the plan
+                              and I will rewrite that part and fix the times.
+                            </Text>
+                          )}
+
                           {/* USER AND LOKI MESSAGES */}
                           {chatMessages.map((item) => (
                             <View
@@ -841,6 +917,33 @@ function TripModal({ visible, onClose, trip }) {
                               </Text>
                             </View>
                           ))}
+
+                          {sending && (
+                            <View
+                              style={[
+                                styles.chatBubble,
+                                styles.assistantChatBubble,
+                                {
+                                  borderRadius: chatBubbleRadius,
+                                  padding: chatBubblePadding,
+                                  marginBottom: chatBubbleMarginBottom,
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.chatText,
+                                  {
+                                    fontSize: chatTextFontSize,
+                                    lineHeight: chatTextLineHeight,
+                                    fontStyle: "italic",
+                                  },
+                                ]}
+                              >
+                                {editMode ? "Updating your plan..." : "Thinking..."}
+                              </Text>
+                            </View>
+                          )}
                         </ScrollView>
                       )}
 
@@ -879,8 +982,12 @@ function TripModal({ visible, onClose, trip }) {
                                   setVoiceMode(true);
                                 } else if (index === 1) {
                                   setVoiceMode(false);
+                                  setEditMode(false);
+                                  openChat();
                                 } else if (index === 2) {
-                                  // Edit your trip
+                                  setVoiceMode(false);
+                                  setEditMode(true);
+                                  openChat();
                                 }
                               }}
                               style={[
@@ -966,7 +1073,11 @@ function TripModal({ visible, onClose, trip }) {
                     ]}
                   >
                     <TextInput
-                      placeholder="Ask me anything"
+                      placeholder={
+                        editMode
+                          ? "What should I change?"
+                          : "Ask me anything"
+                      }
                       placeholderTextColor="#F5F1D1"
                       style={[
                         styles.input,
