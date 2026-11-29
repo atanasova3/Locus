@@ -13,6 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Timeline from "./timeline";
 import Step4 from "../components/step4";
 import Step5 from "../components/step5";
+import Step6 from "../components/step6";
 import { useNavigation } from "@react-navigation/native";
 import stepsStyles from "../styles/stepsStyles";
 import { getStepsLayoutMetrics } from "../utils/stepsLayout";
@@ -369,20 +370,30 @@ export default function Steps({ visible, onClose, onComplete }) {
                 }}
                 onBack={handleBack}
               />
-            ) : (
+            ) : currentStep === 5 ? (
               <Step5
                 onNext={(priority) => {
-                  const finalAnswers = { ...answers, priority };
+                  setAnswer("priority", priority);
+                  setCurrentStep(6);
+                }}
+                onBack={handleBack}
+              />
+            ) : (
+              <Step6
+                onNext={(specifications) => {
+                  const finalAnswers = {
+                    ...answers,
+                    specifications,
+                  };
                   console.log("FINAL ANSWERS:", finalAnswers);
 
                   setCurrentStep(1);
                   setAnswers(INITIAL_ANSWERS);
                   setSelectedAccommodation(null);
                   handleClose();
-                  
+
                   navigation.navigate("GeneratingTrip", { answers: finalAnswers });
                 }}
-                onBack={handleBack}
               />
             )}
           </SafeAreaView>

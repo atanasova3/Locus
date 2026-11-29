@@ -8,7 +8,10 @@ export async function generateTrip(answers) {
   });
 
   if (!res.ok) {
-    throw new Error(`Server error ${res.status}`);
+    const body = await res.json().catch(() => null);
+    throw new Error(
+      body?.detail ? `Server error ${res.status}: ${body.detail}` : `Server error ${res.status}`
+    );
   }
 
   const data = await res.json();
