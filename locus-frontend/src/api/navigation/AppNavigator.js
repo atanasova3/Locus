@@ -8,7 +8,7 @@ import RegisterScreen from "../screens/register";
 import VerificationScreen from "../screens/verification";
 import GeneratingTripScreen from "../screens/generating";
 import StartScreen from "../screens/startTrip";
-import ReadyTripScreen from "../components/trip";
+import ReadyTripScreen from "../screens/trip";
 import NavigationPopup from "../components/map";
 
 
