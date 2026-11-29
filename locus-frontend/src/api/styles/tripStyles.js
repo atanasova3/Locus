@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(180,130,120,0.12)",
   },
   actionText: {
-    color: "#F3DCC3",
+    color: "#F5F1D1",
     fontStyle: "italic",
   },
   assistantBox: {
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
   sendButton: {
-    color: "#D99A91",
+    color: "#CF928A",
   },
   assistantPressable: {
     width: "100%",
