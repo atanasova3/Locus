@@ -1,0 +1,291 @@
+
+import React, { useState } from "react";
+
+import {
+  View,
+  Text,
+  Image,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
+
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import navigationStyles from "../styles/navigationStyles";
+import { getNavigationLayoutMetrics } from "../utils/navigationLayout";
+
+const styles = navigationStyles;
+
+export default function NavigationOverlay({
+  mascotSource,
+  currentStop = "Yas Mall",
+  nextStop = "Airport",
+
+  instruction = "On your left, you'll see the Sheikh Zayed Grand Mosque, one of the most iconic landmarks in the United Arab Emirates. Completed in 2007, the mosque was named after Sheikh Zayed bin Sultan Al Nahyan.",
+
+  onCameraPress,
+  onChatPress,
+  onMicrophonePress,
+  onModeChange,
+}) {
+  const { width, height } = useWindowDimensions();
+
+  const [mode, setMode] = useState("read");
+
+  const {
+    scale,
+    panelHeight,
+    informationWidth,
+    actionSize,
+    panelRadius,
+    stopsTopOffset,
+    stopLabelSize,
+    stopNameSize,
+    modeTextSize,
+    instructionTextSize,
+    mascotWidth,
+    mascotHeight,
+    mascotRight,
+    mascotTopOffset,
+    stopsLeft,
+    actionsRight,
+    actionsBottom,
+  } = getNavigationLayoutMetrics(width, height);
+
+  const changeMode = (value) => {
+    setMode(value);
+    onModeChange?.(value);
+  };
+
+  return (
+    <View style={styles.container} pointerEvents="box-none">
+
+      {/* TOP NAVIGATION PANEL */}
+      <LinearGradient
+        colors={[
+          "#405D38",
+          "#806959",
+          "#9C6E68",
+          "#996C66",
+        ]}
+        locations={[0, 0.54, 0.67, 0.92]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={[
+          styles.topPanel,
+          {
+            height: panelHeight,
+            borderRadius: panelRadius,
+          },
+        ]}
+      >
+
+        {/* INFORMATION CARD */}
+        <View
+          style={[
+            styles.informationCard,
+            {
+              width: informationWidth,
+              height: panelHeight * 0.51,
+              borderRadius: 25 * scale,
+            },
+          ]}
+        >
+
+          {/* READ / AUDIO MODE */}
+          <View style={styles.modeContainer}>
+
+            <Pressable
+              onPress={() => changeMode("read")}
+              style={[
+                styles.modeButton,
+                mode === "read" && styles.activeMode,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.modeText,
+                  { fontSize: modeTextSize },
+                ]}
+              >
+                Read mode
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => changeMode("audio")}
+              style={[
+                styles.modeButton,
+                mode === "audio" && styles.activeMode,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.modeText,
+                  { fontSize: modeTextSize },
+                ]}
+              >
+                Audio mode
+              </Text>
+            </Pressable>
+
+          </View>
+
+          {/* INSTRUCTION TEXT */}
+          <Text
+            numberOfLines={6}
+            adjustsFontSizeToFit
+            style={[
+              styles.instructionText,
+              { fontSize: instructionTextSize },
+            ]}
+          >
+            {instruction}
+          </Text>
+
+        </View>
+
+      </LinearGradient>
+
+      {/* LOKI MASCOT */}
+      {mascotSource && (
+        <Image
+          source={mascotSource}
+          resizeMode="contain"
+          style={[
+            styles.mascot,
+            {
+              top: panelHeight - mascotHeight + mascotTopOffset,
+              width: mascotWidth,
+              height: mascotHeight,
+              right: mascotRight,
+            },
+          ]}
+        />
+      )}
+
+      {/* CURRENT / NEXT STOP */}
+      <View
+        style={[
+          styles.stopsContainer,
+          {
+            top: panelHeight + stopsTopOffset,
+            left: stopsLeft,
+          },
+        ]}
+      >
+
+        <View style={styles.stopPill}>
+          <Text
+            style={[
+              styles.stopLabel,
+              { fontSize: stopLabelSize },
+            ]}
+          >
+            Current stop:
+          </Text>
+
+          <Text
+            style={[
+              styles.stopName,
+              { fontSize: stopNameSize },
+            ]}
+          >
+            {currentStop}
+          </Text>
+        </View>
+
+        <View style={styles.stopPill}>
+          <Text
+            style={[
+              styles.stopLabel,
+              { fontSize: stopLabelSize },
+            ]}
+          >
+            Next stop:
+          </Text>
+
+          <Text
+            style={[
+              styles.stopName,
+              { fontSize: stopNameSize },
+            ]}
+          >
+            {nextStop}
+          </Text>
+        </View>
+
+      </View>
+
+      {/* RIGHT FLOATING BUTTONS */}
+      <View
+        style={[
+          styles.actionsContainer,
+          {
+            right: actionsRight,
+            bottom: actionsBottom,
+          },
+        ]}
+      >
+
+        <Pressable
+          onPress={onCameraPress}
+          style={[
+            styles.actionButton,
+            {
+              width: actionSize,
+              height: actionSize,
+              borderRadius: actionSize / 2,
+            },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="camera"
+            size={actionSize * 0.55}
+            color="#FFF0C8"
+          />
+        </Pressable>
+
+        <Pressable
+          onPress={onChatPress}
+          style={[
+            styles.actionButton,
+            {
+              width: actionSize,
+              height: actionSize,
+              borderRadius: actionSize / 2,
+            },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="chat"
+            size={actionSize * 0.53}
+            color="#FFF0C8"
+          />
+        </Pressable>
+
+        <Pressable
+          onPress={onMicrophonePress}
+          style={[
+            styles.actionButton,
+            {
+              width: actionSize,
+              height: actionSize,
+              borderRadius: actionSize / 2,
+            },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="microphone"
+            size={actionSize * 0.55}
+            color="#FFF0C8"
+          />
+        </Pressable>
+
+      </View>
+
+    </View>
+  );
+}
+
+

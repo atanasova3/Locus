@@ -8,8 +8,8 @@ import RegisterScreen from "../screens/register";
 import VerificationScreen from "../screens/verification";
 import GeneratingTripScreen from "../screens/generating";
 import StartScreen from "../screens/startTrip";
-import ReadyTripScreen from "../screens/trip";
-import Contacts from "../components/socialMedia";
+import ReadyTripScreen from "../components/trip";
+import NavigationPopup from "../components/map";
 
 
 const Stack = createNativeStackNavigator();
@@ -55,8 +55,8 @@ export default function AppNavigator() {
         component={ReadyTripScreen}
       />
       <Stack.Screen
-        name="Contacts"
-        component={Contacts}
+        name="Navigation"
+        component={NavigationPopup}
       />
 
     </Stack.Navigator>
