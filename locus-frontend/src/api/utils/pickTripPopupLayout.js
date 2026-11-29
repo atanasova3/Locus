@@ -1,7 +1,8 @@
 import { clamp } from "./verificationLayout";
 import { getResponsiveScale } from "./responsiveLayout";
+import { getAddTripCardLayoutMetrics } from "./addTripCardLayout";
 
-export function getTripPopupLayoutMetrics(width, height) {
+export function getPickTripPopupLayoutMetrics(width, height) {
   const isVerySmall = width < 350;
   const isSmall = width < 380;
   const isTablet = width >= 600;
@@ -18,14 +19,15 @@ export function getTripPopupLayoutMetrics(width, height) {
   const modalWidth = isTablet
     ? Math.min(width * 0.72, 650)
     : width - modalHorizontalPadding * 2;
+  const cardLayout = getAddTripCardLayoutMetrics(width, height);
 
   return {
     modalHorizontalPadding,
     modalWidth,
     modalHeight: Math.min(height - 32, isVeryShort
-      ? 400
+      ? 340
       : isShort
-      ? 420
+      ? 360
       : isTablet
       ? 530
       : isSmall
@@ -51,6 +53,7 @@ export function getTripPopupLayoutMetrics(width, height) {
     emptyMarginTop: (isVeryShort ? 7 : isShort ? 9 : 11) * scale,
     cardsPaddingTop: (isVeryShort ? 3 : isShort ? 4 : 5) * scale,
     cardsGap: (isVerySmall ? 16 : isSmall ? 20 : isTablet ? 10 : 25) * scale,
-  
+    cardWidth: cardLayout.cardWidth,
+    cardHeight: cardLayout.cardHeight,
   };
 }

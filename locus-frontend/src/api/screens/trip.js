@@ -21,7 +21,7 @@ import { chatAboutTrip } from "../utils/tripApi";
 import { Ionicons } from "@expo/vector-icons";
 
 const styles = tripStyles;
-function TripModal({ visible, onClose, trip: initialTrip }) {
+function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
   const { width, height } = useWindowDimensions();
 
   const {
@@ -136,6 +136,7 @@ function TripModal({ visible, onClose, trip: initialTrip }) {
   const [editMode, setEditMode] = useState(false);
   const [sending, setSending] = useState(false);
   const chatScrollRef = useRef(null);
+  const handledAssistantRequest = useRef(null);
 
   // An edit can drop the day the traveler was looking at.
   useEffect(() => {
@@ -220,6 +221,53 @@ function TripModal({ visible, onClose, trip: initialTrip }) {
       setTimelineOpen(false);
     });
   };
+
+  useEffect(() => {
+    const { assistantMode, assistantRequestId } = route?.params ?? {};
+    if (
+      (assistantMode !== "chat" && assistantMode !== "voice") ||
+      !assistantRequestId ||
+      assistantRequestId === handledAssistantRequest.current ||
+      contentHeight === 0 ||
+      calendarHeight === 0
+    ) {
+      return;
+    }
+
+    handledAssistantRequest.current = assistantRequestId;
+    setTimelineOpen(false);
+    timelineHeight.setValue(panelMinHeight);
+    setChatOpen(true);
+    setVoiceMode(assistantMode === "voice");
+
+    const expandedHeight = Math.max(
+      assistantMinHeight,
+      contentHeight - calendarHeight - 12 * scale
+    );
+
+    Animated.timing(assistantHeight, {
+      toValue: expandedHeight,
+      duration: 550,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+
+    navigation.setParams({
+      assistantMode: undefined,
+      assistantRequestId: undefined,
+    });
+  }, [
+    assistantHeight,
+    assistantMinHeight,
+    calendarHeight,
+    contentHeight,
+    navigation,
+    panelMinHeight,
+    route?.params?.assistantMode,
+    route?.params?.assistantRequestId,
+    scale,
+    timelineHeight,
+  ]);
 
   // SEND MESSAGE: ask a question, or edit the plan in "edit" mode
   const sendMessage = async () => {
@@ -1113,6 +1161,8 @@ export default function ReadyTripScreen({ navigation, route }) {
     <TripModal
       visible
       trip={route.params?.trip}
+      navigation={navigation}
+      route={route}
       onClose={() => navigation.replace("Home")}
     />
   );

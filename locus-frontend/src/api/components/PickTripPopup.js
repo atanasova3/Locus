@@ -9,13 +9,12 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import AddTripCard from "./addTripCard";
-import TripCard from "./TripCard";
-import tripPopupStyles from "../styles/tripPopupStyles";
-import { getTripPopupLayoutMetrics } from "../utils/tripPopupLayout";
+import pickTripPopupStyles from "../styles/pickTripPopupStyles";
+import { getPickTripPopupLayoutMetrics } from "../utils/pickTripPopupLayout";
 
-const styles = tripPopupStyles;
+const styles = pickTripPopupStyles;
 
-export default function TripPopup({ visible, onClose }) {
+export default function PickTripPopup({ visible, onClose }) {
   const { width, height } = useWindowDimensions();
   const {
     modalHorizontalPadding,
@@ -37,7 +36,7 @@ export default function TripPopup({ visible, onClose }) {
     cardsGap,
     cardWidth,
     cardHeight,
-  } = getTripPopupLayoutMetrics(width, height);
+  } = getPickTripPopupLayoutMetrics(width, height);
 
   return (
     <Modal
@@ -149,29 +148,8 @@ export default function TripPopup({ visible, onClose }) {
             ]}
             decelerationRate="fast"
           >
-            <View style={{ width: cardWidth }}>
+            <View style={[styles.cardContainer, { width: cardWidth }]}>
               <AddTripCard
-                layoutWidth={cardWidth}
-                layoutHeight={cardHeight}
-              />
-            </View>
-
-            <View style={{ width: cardWidth }}>
-              <TripCard
-                layoutWidth={cardWidth}
-                layoutHeight={cardHeight}
-              />
-            </View>
-
-            <View style={{ width: cardWidth }}>
-              <TripCard
-                layoutWidth={cardWidth}
-                layoutHeight={cardHeight}
-              />
-            </View>
-
-            <View style={{ width: cardWidth }}>
-              <TripCard
                 layoutWidth={cardWidth}
                 layoutHeight={cardHeight}
               />

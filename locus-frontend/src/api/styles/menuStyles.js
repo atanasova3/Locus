@@ -18,6 +18,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: "100%",
   },
+  logoImage: {
+    resizeMode: "contain",
+  },
 });
 
 export default styles;

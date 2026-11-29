@@ -13,7 +13,7 @@ export function getAddTripCardLayoutMetrics(width, height) {
     cardHeight,
     cardRadius: 30 * scale,
     titleSize: 30 * scale,
-    descriptionSize: 14 * scale,
+    descriptionSize: 13 * scale,
     cardMarginTop: isVeryShort ? 3 * scale : isShort ? 5 * scale : 10 * scale,
     titleMarginBottom: 12 * scale,
     descriptionPadding: Math.min(23 * scale, cardWidth * 0.1),

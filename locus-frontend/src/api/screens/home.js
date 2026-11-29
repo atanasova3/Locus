@@ -17,7 +17,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import AddTripCard from "../components/addTripCard";
 import TripCard from "../components/TripCard";
 import Line from "../components/line";
-import TripPopup from "../components/TripPopup";
+import PickTripPopup from "../components/PickTripPopup";
 import Steps from "../components/Steps";
 import MyProfile from "../components/myProfile";
 import YourGuide from "../components/yourGuide";
@@ -30,7 +30,7 @@ const styles = homeStyles;
 export default function HomeScreen() {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
-  const [tripPopupVisible, setTripPopupVisible] = useState(false);
+  const [pickTripPopupVisible, setPickTripPopupVisible] = useState(false);
   const [StepsVisible, setStepsVisible] = useState(false);
   const [myProfileVisible, setmyProfileVisible] = useState(false);
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
@@ -374,7 +374,7 @@ export default function HomeScreen() {
                 ================================================== */}
 
                               <TouchableOpacity
-                onPress={() => setTripPopupVisible(true)}
+                onPress={() => setPickTripPopupVisible(true)}
                 style={[
                   styles.nextButton,
                   {
@@ -466,16 +466,14 @@ export default function HomeScreen() {
               }}
             >
               <AddTripCard />
-              <TripCard />
-              <TripCard />
 
             </View>
             </ScrollView>
           </ScrollView>
       </SafeAreaView>
-      <TripPopup
-  visible={tripPopupVisible}
-  onClose={() => setTripPopupVisible(false)}
+      <PickTripPopup
+  visible={pickTripPopupVisible}
+  onClose={() => setPickTripPopupVisible(false)}
 />
 <Steps
   visible={StepsVisible}

@@ -40,14 +40,14 @@ export function getTripLayoutMetrics(width, height) {
     modalHeight: Math.min(
       height - 32,
       isVeryShort
-        ? 640
+        ? 520
         : isShort
-        ? 640
+        ? 520
         : isTablet
-        ? 760
+        ? 640
         : isSmall
-        ? 680
-        : 720
+        ? 560
+        : 600
     ),
     modalRadius: (isVerySmall ? 24 : isTablet ? 36 : 32) * scale,
     modalTopPadding: isVeryShort

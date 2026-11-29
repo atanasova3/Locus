@@ -12,6 +12,7 @@ import menuStyles from "../styles/menuStyles";
 import { getMenuLayoutMetrics } from "../utils/menuLayout";
 import { useNavigation } from "@react-navigation/native";
 import Steps from "../components/Steps.js";
+import NavigationPopup from "./map";
 import SideMenu from "../components/sideMenu.js";
 
 const styles = menuStyles;
@@ -30,13 +31,15 @@ export default function Menu() {
   const navigation = useNavigation();
   const [StepOneVisible, setStepOneVisible] = useState(false);
   const [SideMenuVisible, setSideMenuVisible] = useState(false);
+  const [NavigationVisible, setNavigationVisible] = useState(false);
 
   // ==================================================
   // UI
   // ==================================================
 
   return (
-    <View
+    <>
+      <View
       style={[
         styles.container,
         {
@@ -74,18 +77,25 @@ export default function Menu() {
             LOGO
         ================================================== */}
 
-    <Pressable
+       <Pressable
   style={styles.item}
   hitSlop={10}
-  onPress={() => navigation.navigate("HomeScreen")}
+      onPress={() => {
+        setStepOneVisible(false);
+        setSideMenuVisible(false);
+        setNavigationVisible(false);
+        navigation.navigate("Home");
+      }}
 >
   <Image
     source={require("../components/photos/Asset 1.png")}
-    style={{
-      width: logoSize,
-      height: logoSize,
-    }}
-    resizeMode="contain"
+    style={[
+      styles.logoImage,
+      {
+        width: logoSize,
+        height: logoSize,
+      },
+    ]}
   />
 </Pressable>
 
@@ -94,9 +104,10 @@ export default function Menu() {
         ================================================== */}
 
         <Pressable
-          style={styles.item}
-          hitSlop={10}
-        >
+  style={styles.item}
+  hitSlop={10}
+  onPress={() => setNavigationVisible(true)}
+>
           <Svg
             width={iconSize}
             height={iconSize}
@@ -197,5 +208,11 @@ export default function Menu() {
 />
       </LinearGradient>
     </View>
+    <NavigationPopup
+      visible={NavigationVisible}
+      onClose={() => setNavigationVisible(false)}
+      embedded
+    />
+    </>
   );
 }

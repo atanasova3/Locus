@@ -38,6 +38,9 @@ const styles = StyleSheet.create({
   cards: {
     flexGrow: 1,
   },
+  cardContainer: {
+    flexShrink: 0,
+  },
 });
 
 export default styles;
