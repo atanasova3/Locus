@@ -12,7 +12,7 @@ import { getAddTripCardLayoutMetrics } from "../utils/addTripCardLayout";
 
 const styles = addTripCardStyles;
 
-export default function AddTripCard({ layoutWidth, layoutHeight } = {}) {
+export default function AddTripCard({ layoutWidth, layoutHeight, onPress } = {}) {
   const { width, height } = useWindowDimensions();
     const [StepOneVisible, setStepOneVisible] = useState(false);
   const {
@@ -33,7 +33,13 @@ export default function AddTripCard({ layoutWidth, layoutHeight } = {}) {
 
   return (
     <TouchableOpacity
-    onPress={() => setStepOneVisible(true)}
+    onPress={() => {
+      if (onPress) {
+        onPress();
+      } else {
+        setStepOneVisible(true);
+      }
+    }}
       activeOpacity={0.9}
       style={[
         styles.addTripCard,

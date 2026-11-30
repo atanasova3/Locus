@@ -18,6 +18,7 @@ import YourGuide from "../components/yourGuide";
 import Contacts from "../components/socialMedia";
 import myProfileStyles from "../styles/myProfileStyles";
 import { getMyProfileLayoutMetrics } from "../utils/myProfileLayout";
+import MyTripsPopup from "./MyTripsPopup";
 
 const styles = myProfileStyles;
 
@@ -28,6 +29,7 @@ export default function MyProfile({ visible, onClose }) {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
   const [contactsVisible, setContactsVisible] = useState(false);
+  const [myTripsVisible, setMyTripsVisible] = useState(false);
   const {
     horizontalPadding,
     contentWidth,
@@ -169,6 +171,7 @@ export default function MyProfile({ visible, onClose }) {
   );
 
   return (
+  <>
     <Modal
       visible={visible}
       transparent
@@ -393,9 +396,9 @@ export default function MyProfile({ visible, onClose }) {
                 />
 
                 <SettingsRow
-                  label="Your trips"
+                  label="My Trips"
                   showChevron
-                  onPress={() => openItem("Your trips")}
+                  onPress={() => setMyTripsVisible(true)}
                 />
 
                 <SettingsRow
@@ -442,7 +445,18 @@ export default function MyProfile({ visible, onClose }) {
           visible={contactsVisible}
           onBack={() => setContactsVisible(false)}
         />
-      </View>
+            </View>
     </Modal>
+
+    <MyTripsPopup
+      visible={myTripsVisible}
+      onClose={() => setMyTripsVisible(false)}
+      onBack={() => setMyTripsVisible(false)}
+      onAddTrip={() => {
+        setMyTripsVisible(false);
+        // Тук по-късно ще свържем създаването на нов Trip.
+      }}
+    />
+  </>
   );
 }
