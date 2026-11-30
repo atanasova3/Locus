@@ -20,7 +20,7 @@ import tripStyles from "../styles/tripStyles";
 import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
 import { chatAboutTrip } from "../utils/tripApi";
-import { saveTrip } from "../utils/tripStore";
+import { getCurrentTrip, saveTrip } from "../utils/tripStore";
 import { Ionicons } from "@expo/vector-icons";
 
 const styles = tripStyles;
@@ -118,6 +118,18 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   // The plan lives in state so an edit from the chat can replace it in place.
   const [trip, setTrip] = useState(initialTrip ?? null);
 
+  // Opened from another screen (the map) without the trip in its params.
+  useEffect(() => {
+    if (initialTrip) return undefined;
+    let cancelled = false;
+    getCurrentTrip().then((found) => {
+      if (!cancelled && found) setTrip(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialTrip]);
+
   const tripDays =
     trip?.days?.map((d) => ({
       id: d.id,
@@ -148,6 +160,31 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
       setSelectedDay(trip.days[0].id);
     }
   }, [trip, selectedDay]);
+
+  // The chat belongs to the trip, so a finished trip can show it on the home page.
+  const tripRef = useRef(trip);
+  const loadedHistoryFor = useRef(null);
+
+  useEffect(() => {
+    tripRef.current = trip;
+  }, [trip]);
+
+  useEffect(() => {
+    if (!trip?.id || loadedHistoryFor.current === trip.id) return;
+    loadedHistoryFor.current = trip.id;
+
+    if (Array.isArray(trip.chatHistory) && trip.chatHistory.length) {
+      setChatMessages(trip.chatHistory);
+    }
+  }, [trip?.id, trip?.chatHistory]);
+
+  useEffect(() => {
+    if (!tripRef.current?.id || !chatMessages.length) return;
+
+    saveTrip({ ...tripRef.current, chatHistory: chatMessages }).catch((e) =>
+      console.log("COULD NOT SAVE CHAT:", e.message)
+    );
+  }, [chatMessages]);
 
   const assistantHeight = useRef(
     new Animated.Value(assistantMinHeight)
@@ -253,6 +290,22 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
       setTimelineOpen(false);
     });
   };
+
+  // OPEN THE TIMELINE WHEN THE SCREEN WAS OPENED FOR IT
+  useEffect(() => {
+    if (!route?.params?.openTimeline) return;
+    if (!trip || contentHeight === 0 || calendarHeight === 0) return;
+
+    navigation.setParams({ openTimeline: undefined });
+    openTimeline();
+  }, [
+    route?.params?.openTimeline,
+    trip,
+    contentHeight,
+    calendarHeight,
+    navigation,
+    openTimeline,
+  ]);
 
   useEffect(() => {
     const { assistantMode, assistantRequestId } = route?.params ?? {};

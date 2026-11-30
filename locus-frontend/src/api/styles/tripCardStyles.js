@@ -27,6 +27,11 @@ const styles = StyleSheet.create({
     color: "#F5F1D1",
     fontWeight: "500",
   },
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 1,
+  },
   location: {
     color: "#F5F1D1",
     fontStyle: "italic",

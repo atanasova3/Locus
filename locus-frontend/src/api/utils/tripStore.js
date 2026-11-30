@@ -35,6 +35,48 @@ export async function setCurrentTripId(id) {
   await AsyncStorage.setItem(CURRENT_KEY, String(id));
 }
 
+export function isTripFinished(trip) {
+  return Boolean(trip?.status === "finished" || trip?.finishedAt);
+}
+
+export function tripRating(trip) {
+  const rating = Math.round(Number(trip?.rating));
+  if (!Number.isFinite(rating)) return 0;
+  return Math.min(5, Math.max(0, rating));
+}
+
+// Ends the trip in storage and keeps the stars the traveler gave it.
+export async function finishTrip(id, rating) {
+  if (!id) return null;
+
+  const trips = await readTrips();
+  const index = trips.findIndex((trip) => trip.id === id);
+  if (index === -1) return null;
+
+  const value = Math.min(5, Math.max(0, Math.round(Number(rating) || 0)));
+  trips[index] = {
+    ...trips[index],
+    status: "finished",
+    rating: value,
+    finishedAt: new Date().toISOString(),
+  };
+
+  await writeTrips(trips);
+
+  // A finished trip should not stay the trip the home page is travelling.
+  const currentId = await AsyncStorage.getItem(CURRENT_KEY).catch(() => null);
+  if (currentId === String(id)) {
+    const next = trips.find((trip) => trip.id !== id && !trip.finishedAt);
+    if (next) {
+      await AsyncStorage.setItem(CURRENT_KEY, String(next.id));
+    } else {
+      await AsyncStorage.removeItem(CURRENT_KEY);
+    }
+  }
+
+  return trips[index];
+}
+
 export async function saveTrip(trip) {
   if (!trip) return null;
 

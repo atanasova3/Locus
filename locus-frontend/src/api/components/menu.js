@@ -19,7 +19,7 @@ import { getTrips, setCurrentTripId } from "../utils/tripStore";
 const styles = menuStyles;
 
 
-export default function Menu({ onOpenTrip } = {}) {
+export default function Menu() {
   const { width, height } = useWindowDimensions();
   const {
     menuHeight,
@@ -225,14 +225,8 @@ export default function Menu({ onOpenTrip } = {}) {
       onSelect={async (trip) => {
         setTripsVisible(false);
 
-        // Opened by home as a popup over the blurred page.
-        if (onOpenTrip) {
-          onOpenTrip(trip);
-          return;
-        }
-
         await setCurrentTripId(trip.id);
-        navigation.navigate("Trip", { trip });
+        navigation.navigate("Navigation", { trip });
       }}
       onAddTrip={() => {
         setTripsVisible(false);

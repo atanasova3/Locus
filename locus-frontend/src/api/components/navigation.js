@@ -27,6 +27,7 @@ export default function NavigationOverlay({
   onChatPress,
   onMicrophonePress,
   onModeChange,
+  onAdvanceStop,
 }) {
   const { width, height } = useWindowDimensions();
 
@@ -175,8 +176,9 @@ export default function NavigationOverlay({
         ]}
       >
 
-        <View style={styles.stopPill}>
+        <Pressable onPress={onAdvanceStop} style={styles.stopPill}>
           <Text
+            numberOfLines={1}
             style={[
               styles.stopLabel,
               { fontSize: stopLabelSize },
@@ -186,6 +188,8 @@ export default function NavigationOverlay({
           </Text>
 
           <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
             style={[
               styles.stopName,
               { fontSize: stopNameSize },
@@ -193,10 +197,11 @@ export default function NavigationOverlay({
           >
             {currentStop}
           </Text>
-        </View>
+        </Pressable>
 
         <View style={styles.stopPill}>
           <Text
+            numberOfLines={1}
             style={[
               styles.stopLabel,
               { fontSize: stopLabelSize },
@@ -206,6 +211,8 @@ export default function NavigationOverlay({
           </Text>
 
           <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
             style={[
               styles.stopName,
               { fontSize: stopNameSize },

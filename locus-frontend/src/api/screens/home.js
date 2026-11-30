@@ -21,12 +21,14 @@ import PickTripPopup from "../components/PickTripPopup";
 import Steps from "../components/Steps";
 import MyProfile from "../components/myProfile";
 import { TripModal } from "./trip";
+import FinishedTripModal from "../components/FinishedTripModal";
 import YourGuide from "../components/yourGuide";
 import homeStyles from "../styles/homeStyles";
 import { getHomeLayoutMetrics } from "../utils/homeLayout";
 import {
   getCurrentTrip,
   getTrips,
+  isTripFinished,
   setCurrentTripId,
   tripDateLabel,
   tripPeopleLabel,
@@ -47,6 +49,7 @@ export default function HomeScreen() {
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
   const [trips, setTrips] = useState([]);
   const [currentTrip, setCurrentTrip] = useState(null);
+  const [finishedTrip, setFinishedTrip] = useState(null);
   const [tripPopup, setTripPopup] = useState({
     trip: null,
     visible: false,
@@ -80,6 +83,12 @@ export default function HomeScreen() {
   // when opened a trip it makes it the current one
   const openTrip = async (trip, options = {}) => {
     if (!trip) return;
+
+    // A finished trip opens as a keepsake: cover, plan and the chat history.
+    if (isTripFinished(trip)) {
+      setFinishedTrip(trip);
+      return;
+    }
 
     await setCurrentTripId(trip.id);
     setCurrentTrip(trip);
@@ -166,7 +175,7 @@ export default function HomeScreen() {
           MENU
       ================================================== */}
 
-      <Menu onOpenTrip={openTrip} />
+      <Menu />
 
       {/* ==================================================
           SAFE AREA
@@ -606,6 +615,16 @@ export default function HomeScreen() {
             },
           }}
           onClose={closeTripPopup}
+        />
+      )}
+
+      {/* FINISHED TRIP KEEPSAKE */}
+
+      {finishedTrip && (
+        <FinishedTripModal
+          visible={!!finishedTrip}
+          trip={finishedTrip}
+          onClose={() => setFinishedTrip(null)}
         />
       )}
     </ImageBackground>

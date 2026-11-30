@@ -64,24 +64,28 @@ const styles = StyleSheet.create({
   },
   stopsContainer: {
     position: "absolute",
+    right: 12,
     flexDirection: "row",
-    flexWrap: "wrap",
+    alignItems: "center",
     gap: 6,
   },
   stopPill: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
+    minWidth: 0,
     backgroundColor: "rgba(217, 154, 145, 0.92)",
     borderRadius: 25,
     borderWidth: 1,
     borderColor: "#E8B2A7",
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 5,
   },
   stopLabel: {
     color: "#FFF2D7",
     fontSize: 13,
     fontStyle: "italic",
+    flexShrink: 0,
   },
   stopName: {
     color: "#FFF2D7",
@@ -89,6 +93,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontStyle: "italic",
     marginLeft: 4,
+    flexShrink: 1,
   },
   actionsContainer: {
     position: "absolute",

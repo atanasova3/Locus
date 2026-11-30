@@ -1,12 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
+  ScrollView,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 import Timeline from "./timeline";
 import tripStyles from "../styles/tripStyles";
@@ -22,6 +23,8 @@ export default function TripTimelinePanel({
   isOpen,
   height,
   layout,
+  stops = [],
+  currentIndex = 0,
   onOpen,
   onClose,
   onToggle,
@@ -37,6 +40,9 @@ export default function TripTimelinePanel({
   const slideAnim = useRef(
     new Animated.Value(-panelWidth + handleWidth)
   ).current;
+
+  // "list" keeps the full stop text, "dots" is the thin strip from the design.
+  const [compactPanel, setCompactPanel] = useState(false);
 
   useEffect(() => {
     if (variant !== "collapsed") return undefined;
@@ -131,11 +137,80 @@ export default function TripTimelinePanel({
         ]}
       >
         <View style={localStyles.timelineContent}>
-          <Timeline
-            rowHeight={18 * scale}
-            rowGap={15 * scale}
-            pointCount={5}
-          />
+          {stops.length ? (
+            <>
+              <View style={localStyles.planHeader}>
+                <Text style={[localStyles.planTitle, { fontSize: 17 * scale }]}>Your plan</Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    compactPanel ? "Show the plan as text" : "Show the plan as dots"
+                  }
+                  onPress={() => setCompactPanel((value) => !value)}
+                  style={localStyles.modeButton}
+                >
+                  <MaterialCommunityIcons
+                    name={compactPanel ? "format-list-bulleted" : "dots-horizontal"}
+                    size={17 * scale}
+                    color="#3E2A26"
+                  />
+                </Pressable>
+              </View>
+
+              {compactPanel ? (
+                <Timeline
+                  rowHeight={18 * scale}
+                  rowGap={15 * scale}
+                  pointCount={5}
+                />
+              ) : (
+                <ScrollView
+                  style={localStyles.planScroll}
+                  contentContainerStyle={localStyles.planScrollContent}
+                  showsVerticalScrollIndicator={false}
+                >
+                  {stops.map((stop, index) => (
+                    <View
+                      key={stop.id}
+                      style={[
+                        localStyles.stopRow,
+                        index === currentIndex && localStyles.stopRowCurrent,
+                      ]}
+                    >
+                      <View
+                        style={[
+                          localStyles.stopDot,
+                          index <= currentIndex && localStyles.stopDotDone,
+                          index === currentIndex && localStyles.stopDotCurrent,
+                        ]}
+                      />
+
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          localStyles.stopTitle,
+                          { fontSize: 13 * scale },
+                          index === currentIndex && localStyles.stopTitleCurrent,
+                        ]}
+                      >
+                        <Text style={[localStyles.stopTime, { fontSize: 11 * scale }]}>
+                          {stop.time ? `${stop.time} · ` : ""}
+                        </Text>
+                        {stop.title}
+                      </Text>
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+            </>
+          ) : (
+            <Timeline
+              rowHeight={18 * scale}
+              rowGap={15 * scale}
+              pointCount={5}
+            />
+          )}
         </View>
 
         <Pressable
@@ -152,7 +227,7 @@ export default function TripTimelinePanel({
           <Ionicons
             name="arrow-forward"
             size={16 * scale}
-            color="#F5F1D1"
+            color="#3E2A26"
           />
         </Pressable>
 
@@ -171,7 +246,7 @@ export default function TripTimelinePanel({
           <Ionicons
             name={isOpen ? "chevron-back" : "chevron-forward"}
             size={24 * scale}
-            color="#F5F1D1"
+            color="#3E2A26"
           />
         </Pressable>
       </Animated.View>

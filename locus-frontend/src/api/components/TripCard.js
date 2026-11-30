@@ -6,9 +6,17 @@ import {
   Text,
   ImageBackground,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
 import tripCardStyles from "../styles/tripCardStyles";
 import { getTripCardLayoutMetrics } from "../utils/tripCardLayout";
-import { tripCountryLabel, tripDayCount, tripTownsLabel } from "../utils/tripStore";
+import {
+  isTripFinished,
+  tripCountryLabel,
+  tripDayCount,
+  tripRating,
+  tripTownsLabel,
+} from "../utils/tripStore";
 import { getPlacePhoto } from "../utils/placePhoto";
 
 const styles = tripCardStyles;
@@ -28,6 +36,8 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
   } = getTripCardLayoutMetrics(width, height);
 
   const country = tripCountryLabel(trip);
+  const finished = isTripFinished(trip);
+  const rating = tripRating(trip);
   const towns = tripTownsLabel(trip);
   const days = tripDayCount(trip);
   const location = towns || (days ? `Day 1 – ${days}` : "");
@@ -121,6 +131,21 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
             >
               {country}
             </Text>
+
+            {/* STARS OF A FINISHED TRIP */}
+
+            {finished && (
+              <View style={styles.ratingRow}>
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <Ionicons
+                    key={value}
+                    name={value <= rating ? "star" : "star-outline"}
+                    size={Math.max(9, Math.round(locationSize * 0.8))}
+                    color="#F5F1D1"
+                  />
+                ))}
+              </View>
+            )}
 
           </View>
 
