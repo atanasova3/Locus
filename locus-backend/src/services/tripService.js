@@ -87,9 +87,9 @@ function buildPrompt(a, opts = {}) {
   const itemShape = `{"time":"07:30 AM","title":"Wake up","description":"string","lat":41.8902,"lng":12.4922}`;
   const shape = chunk
     ? `{"days":[${dayNumbers
-        .map((n) => `{"day":${n},"items":[${itemShape}]}`)
+        .map((n) => `{"day":${n},"town":"string","items":[${itemShape}]}`)
         .join(",")}]}`
-    : `{"title":"string","destination":"string","days":[{"day":1,"items":[${itemShape}]}]}`;
+    : `{"title":"string","destination":"string","days":[{"day":1,"town":"string","items":[${itemShape}]}]}`;
 
   return `You are a meticulous travel planner writing a practical, hour-by-hour trip plan.
 
@@ -115,6 +115,7 @@ EVERY DAY MUST CONTAIN THESE STEPS, IN THIS ORDER:
 
 RULES:
 - Times must be chronological, realistic and must never overlap: departure time + travel time = arrival time of the next stop. State the travel minutes on every move.
+- Each day object also has a "town" field: the real city or town where that day's stops are (the home base city, or the town of a day trip).
 - Adapt the day to the pace (${pace}): ${stopsPerDay} per day and ${restLength}; with a packed pace keep meals quick and close together, with a relaxed pace leave gaps and long meals.
 - Match every choice strictly: travel style, budget, transport, accommodation, interests, pace and priority. Never include anything listed under "Things to avoid".
 - The traveler's own specifications (city, booked hotel, flight times) are hard requirements: build the days around them and never contradict or replace them. If an arrival or departure time is given, plan a light first and last day around it.
@@ -499,11 +500,22 @@ async function generateTrip(answers) {
   const letters = ["S", "M", "T", "W", "T", "F", "S"];
   const start = answers.checkIn ? new Date(answers.checkIn + "T00:00:00") : new Date();
 
+  // Towns in the plan: the home base city plus any day-trip towns the model named.
+  const baseCity = (base || "").split(" - hotel area")[0].split(",")[0].trim();
+  const towns = [];
+  [baseCity, ...days.map((d) => d.town)].forEach((name) => {
+    const clean = typeof name === "string" ? name.trim() : "";
+    if (clean && !towns.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+      towns.push(clean);
+    }
+  });
+
   const trip = {
     title: base
       ? `${totalDays} days in ${base.split(" - hotel area")[0]}`
       : `${totalDays} days in ${answers.destination || "your destination"}`,
     destination: answers.destination || "",
+    towns,
     days: days.map((d, i) => {
       const date = new Date(start);
       date.setDate(start.getDate() + i);

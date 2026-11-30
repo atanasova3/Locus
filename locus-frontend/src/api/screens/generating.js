@@ -13,6 +13,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import generatingStyles from "../styles/generatingStyles";
 import { getGeneratingLayoutMetrics } from "../utils/generatingLayout";
 import { generateTrip } from "../utils/tripApi";
+import { saveTrip, setCurrentTripId } from "../utils/tripStore";
 
 export default function GeneratingTrip() {
   const { width, height } = useWindowDimensions();
@@ -65,8 +66,15 @@ export default function GeneratingTrip() {
         const trip = await generateTrip(params?.answers || {});
         console.log("TRIP RECEIVED:", trip?.title);
 
+        // SAVE THE NEW TRIP 
+        const savedTrip = await saveTrip({
+          ...trip,
+          answers: params?.answers || {},
+        });
+        await setCurrentTripId(savedTrip.id);
+
         if (!cancelled) {
-          navigation.replace("StartTrip", { trip });
+          navigation.replace("StartTrip", { trip: savedTrip });
         }
       } catch (e) {
         console.log("GENERATION FAILED:", e.message);

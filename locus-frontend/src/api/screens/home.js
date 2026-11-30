@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   ImageBackground,
   View,
@@ -20,10 +20,21 @@ import Line from "../components/line";
 import PickTripPopup from "../components/PickTripPopup";
 import Steps from "../components/Steps";
 import MyProfile from "../components/myProfile";
+import { TripModal } from "./trip";
 import YourGuide from "../components/yourGuide";
 import homeStyles from "../styles/homeStyles";
 import { getHomeLayoutMetrics } from "../utils/homeLayout";
-import { useNavigation } from "@react-navigation/native";
+import {
+  getCurrentTrip,
+  getTrips,
+  setCurrentTripId,
+  tripDateLabel,
+  tripPeopleLabel,
+} from "../utils/tripStore";
+import {
+  useFocusEffect,
+  useNavigation,
+} from "@react-navigation/native";
 
 const styles = homeStyles;
 
@@ -34,6 +45,73 @@ export default function HomeScreen() {
   const [StepsVisible, setStepsVisible] = useState(false);
   const [myProfileVisible, setmyProfileVisible] = useState(false);
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
+  const [trips, setTrips] = useState([]);
+  const [currentTrip, setCurrentTrip] = useState(null);
+  const [tripPopup, setTripPopup] = useState({
+    trip: null,
+    visible: false,
+    assistantMode: undefined,
+    requestId: undefined,
+  });
+
+  // saved trips reloaded
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      (async () => {
+        const [savedTrips, savedCurrentTrip] = await Promise.all([
+          getTrips(),
+          getCurrentTrip(),
+        ]);
+
+        if (active) {
+          setTrips(savedTrips);
+          setCurrentTrip(savedCurrentTrip);
+        }
+      })();
+
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
+
+  // when opened a trip it makes it the current one
+  const openTrip = async (trip, options = {}) => {
+    if (!trip) return;
+
+    await setCurrentTripId(trip.id);
+    setCurrentTrip(trip);
+
+    // The trip opens as a popup over the home page, not as a new screen. (za da ima zamuglqvane :)
+    setTripPopup({
+      trip,
+      visible: true,
+      assistantMode: options.assistantMode,
+      requestId: options.assistantRequestId ?? Date.now(),
+    });
+  };
+
+  // refresh
+  const closeTripPopup = () => {
+    setTripPopup((previous) => ({
+      ...previous,
+      visible: false,
+      assistantMode: undefined,
+      requestId: undefined,
+    }));
+
+    (async () => {
+      const [savedTrips, savedCurrentTrip] = await Promise.all([
+        getTrips(),
+        getCurrentTrip(),
+      ]);
+
+      setTrips(savedTrips);
+      setCurrentTrip(savedCurrentTrip);
+    })();
+  };
 
   const {
     isVerySmall,
@@ -88,7 +166,7 @@ export default function HomeScreen() {
           MENU
       ================================================== */}
 
-      <Menu />
+      <Menu onOpenTrip={openTrip} />
 
       {/* ==================================================
           SAFE AREA
@@ -305,7 +383,7 @@ export default function HomeScreen() {
                     adjustsFontSizeToFit
                     minimumFontScale={0.8}
                   >
-                    No current trip
+                    {currentTrip?.title || "No current trip"}
                   </Text>
 
                   <Text
@@ -317,7 +395,7 @@ export default function HomeScreen() {
                       },
                     ]}
                   >
-                    No added date
+                    {tripDateLabel(currentTrip)}
                   </Text>
 
                   <View
@@ -344,7 +422,7 @@ export default function HomeScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      No added people
+                      {tripPeopleLabel(currentTrip)}
                     </Text>
                   </View>
                 </View>
@@ -354,6 +432,14 @@ export default function HomeScreen() {
                 ================================================== */}
 
                 <TouchableOpacity
+                  onPress={() => {
+                    if (!currentTrip) return;
+
+                    openTrip(currentTrip, {
+                      assistantMode: "edit",
+                      assistantRequestId: Date.now(),
+                    });
+                  }}
                   style={[
                     styles.editButton,
                     {
@@ -460,11 +546,18 @@ export default function HomeScreen() {
             <View
               style={{
                 marginTop: cardMarginTop,
-                width: "100%",
                 flexDirection: "row",
-                gap: 25
+                gap: 25,
               }}
             >
+              {trips.map((trip) => (
+                <TripCard
+                  key={trip.id}
+                  trip={trip}
+                  onPress={openTrip}
+                />
+              ))}
+
               <AddTripCard />
 
             </View>
@@ -474,6 +567,15 @@ export default function HomeScreen() {
       <PickTripPopup
   visible={pickTripPopupVisible}
   onClose={() => setPickTripPopupVisible(false)}
+  trips={trips}
+  onSelect={(trip) => {
+    setPickTripPopupVisible(false);
+    openTrip(trip);
+  }}
+  onAddTrip={() => {
+    setPickTripPopupVisible(false);
+    setStepsVisible(true);
+  }}
 />
 <Steps
   visible={StepsVisible}
@@ -489,6 +591,23 @@ export default function HomeScreen() {
     onClose={() => setmyProfileVisible(false)}
   />
 )}
+
+      {/* TRIP POPUP OVER THE BLURRED HOME PAGE */}
+      {tripPopup.trip && (
+        <TripModal
+          key={`${tripPopup.trip.id}-${tripPopup.requestId ?? ""}`}
+          visible={tripPopup.visible}
+          trip={tripPopup.trip}
+          navigation={navigation}
+          route={{
+            params: {
+              assistantMode: tripPopup.assistantMode,
+              assistantRequestId: tripPopup.requestId,
+            },
+          }}
+          onClose={closeTripPopup}
+        />
+      )}
     </ImageBackground>
   );
 }

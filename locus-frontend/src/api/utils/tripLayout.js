@@ -37,18 +37,17 @@ export function getTripLayoutMetrics(width, height) {
     modalWidth,
     calendarDayWidth: 82 * scale,
     calendarViewportWidth: modalWidth - modalSidePadding * 2,
-    modalHeight: Math.min(
-      height - 32,
-      isVeryShort
-        ? 520
-        : isShort
-        ? 520
-        : isTablet
-        ? 640
-        : isSmall
-        ? 560
-        : 600
-    ),
+    // responsive timeline
+    modalHeight: isVeryShort
+      ? Math.min(height - 32, 520)
+      : isShort
+      ? Math.min(height - 32, 520)
+      : isTablet
+      ? Math.min(height - 32, 700)
+      : Math.min(
+          height - 32,
+          Math.max(isSmall ? 560 : 600, Math.round(height * 0.745))
+        ),
     modalRadius: (isVerySmall ? 24 : isTablet ? 36 : 32) * scale,
     modalTopPadding: isVeryShort
       ? 38

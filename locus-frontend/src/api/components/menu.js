@@ -12,13 +12,14 @@ import menuStyles from "../styles/menuStyles";
 import { getMenuLayoutMetrics } from "../utils/menuLayout";
 import { useNavigation } from "@react-navigation/native";
 import Steps from "../components/Steps.js";
-import NavigationPopup from "./map";
+import PickTripPopup from "./PickTripPopup";
 import SideMenu from "../components/sideMenu.js";
+import { getTrips, setCurrentTripId } from "../utils/tripStore";
 
 const styles = menuStyles;
 
 
-export default function Menu() {
+export default function Menu({ onOpenTrip } = {}) {
   const { width, height } = useWindowDimensions();
   const {
     menuHeight,
@@ -31,7 +32,16 @@ export default function Menu() {
   const navigation = useNavigation();
   const [StepOneVisible, setStepOneVisible] = useState(false);
   const [SideMenuVisible, setSideMenuVisible] = useState(false);
-  const [NavigationVisible, setNavigationVisible] = useState(false);
+  const [TripsVisible, setTripsVisible] = useState(false);
+  const [trips, setTrips] = useState([]);
+
+  // SECOND MENU BUTTON: SHOW THE SAVED TRIPS
+  const openTrips = async () => {
+    setStepOneVisible(false);
+    setSideMenuVisible(false);
+    setTrips(await getTrips());
+    setTripsVisible(true);
+  };
 
   // ==================================================
   // UI
@@ -83,7 +93,7 @@ export default function Menu() {
       onPress={() => {
         setStepOneVisible(false);
         setSideMenuVisible(false);
-        setNavigationVisible(false);
+        setTripsVisible(false);
         navigation.navigate("Home");
       }}
 >
@@ -106,7 +116,7 @@ export default function Menu() {
         <Pressable
   style={styles.item}
   hitSlop={10}
-  onPress={() => setNavigationVisible(true)}
+  onPress={openTrips}
 >
           <Svg
             width={iconSize}
@@ -208,10 +218,26 @@ export default function Menu() {
 />
       </LinearGradient>
     </View>
-    <NavigationPopup
-      visible={NavigationVisible}
-      onClose={() => setNavigationVisible(false)}
-      embedded
+    <PickTripPopup
+      visible={TripsVisible}
+      onClose={() => setTripsVisible(false)}
+      trips={trips}
+      onSelect={async (trip) => {
+        setTripsVisible(false);
+
+        // Opened by home as a popup over the blurred page.
+        if (onOpenTrip) {
+          onOpenTrip(trip);
+          return;
+        }
+
+        await setCurrentTripId(trip.id);
+        navigation.navigate("Trip", { trip });
+      }}
+      onAddTrip={() => {
+        setTripsVisible(false);
+        setStepOneVisible(true);
+      }}
     />
     </>
   );

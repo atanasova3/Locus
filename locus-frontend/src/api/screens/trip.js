@@ -11,17 +11,20 @@ import {
   Easing,
   ScrollView,
   Keyboard,
+  StyleSheet,
 } from "react-native";
 
+import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import tripStyles from "../styles/tripStyles";
 import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
 import { chatAboutTrip } from "../utils/tripApi";
+import { saveTrip } from "../utils/tripStore";
 import { Ionicons } from "@expo/vector-icons";
 
 const styles = tripStyles;
-function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
+export function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
   const { width, height } = useWindowDimensions();
 
   const {
@@ -150,6 +153,34 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
     new Animated.Value(assistantMinHeight)
   ).current;
 
+  // fixed cuts
+  const { panelCollapsedHeight, assistantCollapsedHeight } = (() => {
+    if (!contentHeight || !calendarHeight) {
+      return {
+        panelCollapsedHeight: panelMinHeight,
+        assistantCollapsedHeight: assistantMinHeight,
+      };
+    }
+
+    const free =
+      contentHeight -
+      calendarHeight -
+      12 * scale -
+      panelMarginTop -
+      assistantMarginTop;
+
+    const panel = Math.min(
+      panelMinHeight,
+      Math.max(140 * scale, free - assistantMinHeight)
+    );
+    const assistant = Math.min(
+      assistantMinHeight,
+      Math.max(160 * scale, free - panel)
+    );
+
+    return { panelCollapsedHeight: panel, assistantCollapsedHeight: assistant };
+  })();
+
   const timelineHeight = useRef(
     new Animated.Value(panelMinHeight)
   ).current;
@@ -162,9 +193,10 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
     if (chatOpen || timelineOpen) return;
 
     setChatOpen(true);
+    assistantHeight.setValue(assistantCollapsedHeight);
 
     const expandedHeight = Math.max(
-      assistantMinHeight,
+      assistantCollapsedHeight,
       contentHeight - calendarHeight - 12 * scale
     );
 
@@ -182,7 +214,7 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
     setVoiceMode(false);
 
     Animated.timing(assistantHeight, {
-      toValue: assistantMinHeight,
+      toValue: assistantCollapsedHeight,
       duration: 450,
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
@@ -213,7 +245,7 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
   // CLOSE TIMELINE
   const closeTimeline = () => {
     Animated.timing(timelineHeight, {
-      toValue: panelMinHeight,
+      toValue: panelCollapsedHeight,
       duration: 450,
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
@@ -239,9 +271,10 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
     timelineHeight.setValue(panelMinHeight);
     setChatOpen(true);
     setVoiceMode(assistantMode === "voice");
+    assistantHeight.setValue(assistantCollapsedHeight);
 
     const expandedHeight = Math.max(
-      assistantMinHeight,
+      assistantCollapsedHeight,
       contentHeight - calendarHeight - 12 * scale
     );
 
@@ -258,6 +291,7 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
     });
   }, [
     assistantHeight,
+    assistantCollapsedHeight,
     assistantMinHeight,
     calendarHeight,
     contentHeight,
@@ -295,7 +329,12 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
       const result = await chatAboutTrip({ trip, message: text, mode, history });
 
       if (mode === "edit" && result.trip) {
-        setTrip(result.trip);
+        // Keep the saved trip in sync with the edited plan.
+        const updatedTrip = trip?.id
+          ? await saveTrip({ ...trip, ...result.trip, id: trip.id })
+          : result.trip;
+
+        setTrip(updatedTrip);
         // Show the rewritten plan instead of leaving the chat covering it.
         closeChat();
       }
@@ -388,6 +427,14 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
           },
         ]}
       >
+        {/* BLURRED SCREEN BEHIND THE POPUP */}
+        <BlurView
+          intensity={55}
+          tint="dark"
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[StyleSheet.absoluteFill, styles.scrim]} />
+
         <LinearGradient
           colors={[
             "#405D38",
@@ -467,8 +514,8 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
                   style={[
                     styles.pinkPanel,
                     {
-                      height: timelineHeight,
-                      minHeight: panelMinHeight,
+                      height: timelineOpen ? timelineHeight : panelCollapsedHeight,
+                      minHeight: panelCollapsedHeight,
                       borderRadius: panelRadius,
                       paddingVertical: panelPaddingVertical,
                     },
@@ -658,8 +705,8 @@ function TripModal({ visible, onClose, trip: initialTrip, navigation, route }) {
                   style={[
                     styles.assistantBox,
                     {
-                      height: assistantHeight,
-                      minHeight: assistantMinHeight,
+                      height: chatOpen ? assistantHeight : assistantCollapsedHeight,
+                      minHeight: assistantCollapsedHeight,
                       borderRadius: assistantRadius,
                       padding: assistantPadding,
                     },

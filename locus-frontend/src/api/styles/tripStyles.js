@@ -3,9 +3,12 @@ import { StyleSheet } from "react-native";
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: "transparent",
     justifyContent: "center",
     alignItems: "center",
+  },
+  scrim: {
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
   },
   modal: {
     position: "relative",

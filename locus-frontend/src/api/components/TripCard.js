@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   useWindowDimensions,
@@ -8,10 +8,12 @@ import {
 } from "react-native";
 import tripCardStyles from "../styles/tripCardStyles";
 import { getTripCardLayoutMetrics } from "../utils/tripCardLayout";
+import { tripCountryLabel, tripDayCount, tripTownsLabel } from "../utils/tripStore";
+import { getPlacePhoto } from "../utils/placePhoto";
 
 const styles = tripCardStyles;
 
-export default function TripCard({ layoutWidth, layoutHeight } = {}) {
+export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = {}) {
   const { width, height } = useWindowDimensions();
   const {
     cardWidth,
@@ -19,12 +21,35 @@ export default function TripCard({ layoutWidth, layoutHeight } = {}) {
     cardRadius,
     titleSize,
     locationSize,
-    ratingSize,
     cardMarginTop,
     infoMargin,
     infoPadding,
     infoRadius,
   } = getTripCardLayoutMetrics(width, height);
+
+  const country = tripCountryLabel(trip);
+  const towns = tripTownsLabel(trip);
+  const days = tripDayCount(trip);
+  const location = towns || (days ? `Day 1 – ${days}` : "");
+
+  const [photo, setPhoto] = useState(trip?.photo ?? null);
+
+  // The card picture is a real photo of the place being visited.
+  useEffect(() => {
+    let active = true;
+    setPhoto(trip?.photo ?? null);
+
+    const place = trip?.towns?.[0] || trip?.destination;
+    if (trip?.photo || !place) return;
+
+    getPlacePhoto(place).then((url) => {
+      if (active && url) setPhoto(url);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [trip?.id, trip?.photo, trip?.destination, trip?.towns?.[0]]);
 
   // ==================================================
   // UI
@@ -33,6 +58,7 @@ export default function TripCard({ layoutWidth, layoutHeight } = {}) {
   return (
     <TouchableOpacity
       activeOpacity={0.9}
+      onPress={() => onPress?.(trip)}
       style={[
         styles.cardContainer,
         {
@@ -45,9 +71,14 @@ export default function TripCard({ layoutWidth, layoutHeight } = {}) {
       ]}
     >
       <ImageBackground
-        source={require(
-          "../components/photos/background.png"
-        )}
+        source={
+          photo
+            ? { uri: photo }
+            : require(
+                "../components/photos/background.png"
+              )
+        }
+        onError={() => setPhoto(null)}
         resizeMode="cover"
         style={styles.image}
         imageStyle={{
@@ -72,7 +103,7 @@ export default function TripCard({ layoutWidth, layoutHeight } = {}) {
         >
 
           {/* ==============================================
-              TOP ROW
+              COUNTRY
           ============================================== */}
 
           <View style={styles.topRow}>
@@ -88,40 +119,29 @@ export default function TripCard({ layoutWidth, layoutHeight } = {}) {
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
-              Positano
-            </Text>
-
-            <Text
-              style={[
-                styles.rating,
-                {
-                  fontSize: ratingSize,
-                },
-              ]}
-            >
-              ★ 4.8
+              {country}
             </Text>
 
           </View>
 
           {/* ==============================================
-              LOCATION
+              TOWNS OF THE PLAN
           ============================================== */}
 
-          <Text
-            style={[
-              styles.location,
-              {
-                fontSize: locationSize,
-                marginTop: 4,
-              },
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}
-          >
-            Rome, Naples, Capri
-          </Text>
+          {!!location && (
+            <Text
+              style={[
+                styles.location,
+                {
+                  fontSize: locationSize,
+                  marginTop: 4,
+                },
+              ]}
+              numberOfLines={2}
+            >
+              {location}
+            </Text>
+          )}
 
         </View>
 

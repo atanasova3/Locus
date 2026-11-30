@@ -9,12 +9,19 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import AddTripCard from "./addTripCard";
+import TripCard from "./TripCard";
 import pickTripPopupStyles from "../styles/pickTripPopupStyles";
 import { getPickTripPopupLayoutMetrics } from "../utils/pickTripPopupLayout";
 
 const styles = pickTripPopupStyles;
 
-export default function PickTripPopup({ visible, onClose }) {
+export default function PickTripPopup({
+  visible,
+  onClose,
+  trips = [],
+  onSelect,
+  onAddTrip,
+}) {
   const { width, height } = useWindowDimensions();
   const {
     modalHorizontalPadding,
@@ -37,6 +44,8 @@ export default function PickTripPopup({ visible, onClose }) {
     cardWidth,
     cardHeight,
   } = getPickTripPopupLayoutMetrics(width, height);
+
+  const count = trips.length;
 
   return (
     <Modal
@@ -122,7 +131,7 @@ export default function PickTripPopup({ visible, onClose }) {
             ]}
           />
 
-          {/* EMPTY */}
+          {/* EMPTY / COUNT */}
           <Text
             style={[
               styles.empty,
@@ -132,7 +141,7 @@ export default function PickTripPopup({ visible, onClose }) {
               },
             ]}
           >
-            No trips founded
+            {count ? `${count} ${count === 1 ? "trip" : "trips"} founded` : "No trips founded"}
           </Text>
 
           {/* CARDS */}
@@ -148,10 +157,22 @@ export default function PickTripPopup({ visible, onClose }) {
             ]}
             decelerationRate="fast"
           >
+            {trips.map((trip) => (
+              <View key={trip.id} style={[styles.cardContainer, { width: cardWidth }]}>
+                <TripCard
+                  trip={trip}
+                  onPress={() => onSelect?.(trip)}
+                  layoutWidth={cardWidth}
+                  layoutHeight={cardHeight}
+                />
+              </View>
+            ))}
+
             <View style={[styles.cardContainer, { width: cardWidth }]}>
               <AddTripCard
                 layoutWidth={cardWidth}
                 layoutHeight={cardHeight}
+                onPress={onAddTrip}
               />
             </View>
           </ScrollView>
