@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import CloseX from "./CloseX";
 import { useNavigation } from '@react-navigation/native';
 import { getYourTicketsLayoutMetrics } from '../utils/yourTicketsLayout';
 import styles from '../styles/yourTicketsStyles';
@@ -82,7 +83,9 @@ export default function YourTickets({
         >
 
           {/* CLOSE BUTTON */}
-          <TouchableOpacity
+          <CloseX
+            onPress={handleClose}
+            size={26}
             style={[
               styles.closeButton,
               {
@@ -90,14 +93,7 @@ export default function YourTickets({
                 right: closeRight,
               },
             ]}
-            onPress={handleClose}
-          >
-            <Ionicons
-              name="close"
-              size={closeIconSize}
-              color="#CF928A"
-            />
-          </TouchableOpacity>
+          />
 
 
           {/* HEADER */}

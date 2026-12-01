@@ -13,7 +13,13 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
 
+import MyProfile from "./myProfile";
+import Contacts from "./socialMedia";
+import MyTripsPopup from "./MyTripsPopup";
+import RatedTripsPopup from "./RatedTripsPopup";
+import YourTickets from "./yourTickets";
 import styles from "../styles/sideMenuStyles";
 import { getSideMenuLayoutMetrics } from "../utils/sideMenuLayout";
 
@@ -60,7 +66,9 @@ export default function SideMenu({
   onClose,
   onItemPress,
   onLogout,
+  onAddTrip,
 }) {
+  const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
   const {
     panelWidth,
@@ -106,18 +114,36 @@ export default function SideMenu({
     }
   }, [visible, panelWidth, translateX]);
 
+  // Every entry opens the page that already exists for it.
+  const [profileVisible, setProfileVisible] = useState(false);
+  const [contactsVisible, setContactsVisible] = useState(false);
+  const [myTripsVisible, setMyTripsVisible] = useState(false);
+  const [ratedMode, setRatedMode] = useState(null);
+  const [ticketsVisible, setTicketsVisible] = useState(false);
+
   const handleItemPress = (key) => {
-  closeMenu();
+    closeMenu();
 
-  if (key === "AboutYou") {
-    
-  }
+    if (key === "AboutYou") setProfileVisible(true);
+    if (key === "Community") setContactsVisible(true);
+    if (key === "TripsHistory") setMyTripsVisible(true);
+    if (key === "TopRated") setRatedMode("top");
+    if (key === "LowRated") setRatedMode("low");
+    if (key === "Tickets") setTicketsVisible(true);
 
-  onItemPress?.(key);
-};
+    // The chat lives inside the trip page, so open that page on its chat.
+    if (key === "ChatsHistory") {
+      navigation.navigate("Trip", {
+        assistantMode: "chat",
+        assistantRequestId: Date.now(),
+      });
+    }
 
-   const [myProfileVisible, setmyProfileVisible] = useState(false);
+    onItemPress?.(key);
+  };
+
   return (
+    <>
     <Modal
       visible={visible}
       transparent
@@ -245,5 +271,51 @@ export default function SideMenu({
         </Animated.View>
       </View>
     </Modal>
+
+      {/* PAGES THE SIDE MENU OPENS */}
+
+      <MyProfile
+        visible={profileVisible}
+        onClose={() => setProfileVisible(false)}
+      />
+
+      {contactsVisible && (
+        <Modal
+          visible
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setContactsVisible(false)}
+        >
+          <View style={styles.overlay}>
+            <Contacts
+              visible
+              onBack={() => setContactsVisible(false)}
+            />
+          </View>
+        </Modal>
+      )}
+
+      <MyTripsPopup
+        visible={myTripsVisible}
+        onClose={() => setMyTripsVisible(false)}
+        onBack={() => setMyTripsVisible(false)}
+        onAddTrip={() => {
+          setMyTripsVisible(false);
+          onAddTrip?.();
+        }}
+      />
+
+      <RatedTripsPopup
+        visible={!!ratedMode}
+        mode={ratedMode ?? "top"}
+        onClose={() => setRatedMode(null)}
+      />
+
+      <YourTickets
+        visible={ticketsVisible}
+        onClose={() => setTicketsVisible(false)}
+      />
+    </>
   );
 }

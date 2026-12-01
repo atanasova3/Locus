@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Image,
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
+import CloseX from "./CloseX";
 
 import finishedTripStyles from "../styles/finishedTripStyles";
 import { getPlacePhoto } from "../utils/placePhoto";
@@ -92,9 +92,7 @@ export default function FinishedTripModal({ visible, trip, onClose }) {
 
             <View style={styles.coverShade} />
 
-            <Pressable onPress={onClose} style={styles.close} hitSlop={8}>
-              <Ionicons name="close" size={18} color="#F5F1D1" />
-            </Pressable>
+            <CloseX onPress={onClose} color="#F5F1D1" style={styles.close} />
 
             <View style={styles.coverText}>
               <Text style={styles.title} numberOfLines={1}>

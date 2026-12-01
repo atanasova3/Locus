@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
+import CloseX from "./CloseX";
 import { LinearGradient } from "expo-linear-gradient";
 import YourGuide from "../components/yourGuide";
 import Contacts from "../components/socialMedia";
@@ -256,18 +257,11 @@ export default function MyProfile({ visible, onClose }) {
 
                 <View style={styles.headerLine} />
 
-                <TouchableOpacity
-                  accessibilityLabel="Close profile"
+                <CloseX
                   onPress={onClose}
+                  size={26}
                   style={styles.closeButton}
-                  hitSlop={12}
-                >
-                  <Ionicons
-                    name="close"
-                    size={22 * scale}
-                    color="#CF928A"
-                  />
-                </TouchableOpacity>
+                />
               </View>
 
               {/* PROFILE CARD */}

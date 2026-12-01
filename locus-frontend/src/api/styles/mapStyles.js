@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 const styles = StyleSheet.create({
   embeddedBackdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.48)",
+    backgroundColor: "rgba(62, 42, 38, 0.34)",
     justifyContent: "center",
     alignItems: "center",
     zIndex: 90,
@@ -14,23 +14,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  backdropShade: {
-    flex: 1,
-    backgroundColor: "rgba(62, 42, 38, 0.42)",
-  },
   navClose: {
-    position: "absolute",
-    top: 12,
+    top: 8,
     right: 12,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(245, 241, 209, 0.45)",
-    backgroundColor: "rgba(62, 42, 38, 0.5)",
-    zIndex: 50,
   },
   popup: {
     position: "relative",

@@ -21,6 +21,8 @@ import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
 import { chatAboutTrip } from "../utils/tripApi";
 import { getCurrentTrip, saveTrip } from "../utils/tripStore";
+import DayWeatherPopup from "../components/DayWeatherPopup";
+import DayTipsPopup from "../components/DayTipsPopup";
 import { Ionicons } from "@expo/vector-icons";
 
 const styles = tripStyles;
@@ -144,6 +146,8 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   const [chatOpen, setChatOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [activeQuickAction, setActiveQuickAction] = useState(null);
+  const [weatherOpen, setWeatherOpen] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const [contentHeight, setContentHeight] = useState(0);
   const [calendarHeight, setCalendarHeight] = useState(0);
   const [chatMessages, setChatMessages] = useState([]);
@@ -692,11 +696,15 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                 ]}
               >
                 <Pressable
+                  onPress={() => setWeatherOpen((open) => !open)}
                   style={[
                     styles.actionButton,
                     {
                       height: actionButtonHeight,
                       borderRadius: actionButtonRadius,
+                    },
+                    weatherOpen && {
+                      borderColor: "#CF928A",
                     },
                   ]}
                 >
@@ -717,11 +725,15 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                 </Pressable>
 
                 <Pressable
+                  onPress={() => setTipsOpen((open) => !open)}
                   style={[
                     styles.actionButton,
                     {
                       height: actionButtonHeight,
                       borderRadius: actionButtonRadius,
+                    },
+                    tipsOpen && {
+                      borderColor: "#CF928A",
                     },
                   ]}
                 >
@@ -1253,6 +1265,21 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
           </View>
         </LinearGradient>
       </View>
+
+      {/* THE WEATHER OF THE DAY THAT IS OPEN IN THE PLAN */}
+      <DayWeatherPopup
+        visible={weatherOpen}
+        trip={trip}
+        dayId={selectedDay}
+        onClose={() => setWeatherOpen(false)}
+      />
+
+      <DayTipsPopup
+        visible={tipsOpen}
+        trip={trip}
+        dayId={selectedDay}
+        onClose={() => setTipsOpen(false)}
+      />
     </Modal>
   );
 }

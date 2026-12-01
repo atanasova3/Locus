@@ -5,9 +5,7 @@ import {
   Modal,
   Text,
   Image,
-  ImageBackground,
   Pressable,
-  StyleSheet,
   useWindowDimensions,
 } from "react-native";
 
@@ -15,6 +13,7 @@ import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 
+import CloseX from "./CloseX";
 import NavigationOverlay from "./navigation";
 import TripTimelinePanel from "./TripTimelinePanel";
 import TripPopup from "./PickTripPopup";
@@ -48,6 +47,7 @@ export default function NavigationPopup({
   onClose,
   embedded = false,
   route,
+  trip: openedTrip,
 }) {
   const navigation = useNavigation();
   const { width, height } = useWindowDimensions();
@@ -64,7 +64,7 @@ export default function NavigationPopup({
   const [savedTrips, setSavedTrips] = useState([]);
 
   // THE TRIP THAT IS BEING NAVIGATED
-  const [trip, setTrip] = useState(route?.params?.trip ?? null);
+  const [trip, setTrip] = useState(route?.params?.trip ?? openedTrip ?? null);
   const [started, setStarted] = useState(false);
   const [stopIndex, setStopIndex] = useState(0);
   const [mapFailed, setMapFailed] = useState(false);
@@ -98,7 +98,7 @@ export default function NavigationPopup({
 
   // Fall back to the trip that was last opened if the screen got no params.
   useEffect(() => {
-    if (route?.params?.trip) return undefined;
+    if (route?.params?.trip || openedTrip) return undefined;
     let cancelled = false;
     getCurrentTrip().then((found) => {
       if (!cancelled && found) setTrip(found);
@@ -106,7 +106,7 @@ export default function NavigationPopup({
     return () => {
       cancelled = true;
     };
-  }, [route?.params?.trip]);
+  }, [route?.params?.trip, openedTrip]);
 
   // Reset when NavigationPopup opens
   useEffect(() => {
@@ -172,6 +172,13 @@ export default function NavigationPopup({
     setTrip(finished);
     setStarted(false);
     setWelcomeVisible(false);
+
+    // Opened over the home page: just close, the finished card is there.
+    if (onClose) {
+      onClose(finished);
+      return;
+    }
+
     navigation.navigate("Home");
   };
 
@@ -328,19 +335,6 @@ export default function NavigationPopup({
       style={embedded ? styles.embeddedBackdrop : styles.backdrop}
       pointerEvents="box-none"
     >
-      {/* THE HOME PAGE STAYS BLURRED BEHIND THE NAVIGATION */}
-
-      {!embedded && (
-        <ImageBackground
-          source={require("./photos/background.png")}
-          resizeMode="cover"
-          blurRadius={10}
-          style={StyleSheet.absoluteFill}
-        >
-          <View style={styles.backdropShade} />
-        </ImageBackground>
-      )}
-
       <View
         style={[
           styles.popup,
@@ -386,17 +380,11 @@ export default function NavigationPopup({
 
         {/* CLOSE THE NAVIGATION POPUP */}
 
-        {!embedded ? (
-          <Pressable
-            onPress={handleClose}
-            style={styles.navClose}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Close navigation"
-          >
-            <Ionicons name="close" size={18} color="#F5F1D1" />
-          </Pressable>
-        ) : null}
+        <CloseX
+          onPress={handleClose}
+          color="#F5F1D1"
+          style={styles.navClose}
+        />
 
         {/* MAP VIEW SWITCH: WHOLE PLAN / FIRST PERSON */}
 

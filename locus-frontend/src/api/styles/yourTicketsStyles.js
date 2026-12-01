@@ -1,50 +1,59 @@
+import { StyleSheet } from "react-native";
 
 const styles = StyleSheet.create({
-  screen: {
+  overlay: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(12, 20, 12, 0.35)",
   },
 
   container: {
-    alignItems: 'flex-start',
-    justifyContent: 'flex-start',
-    overflow: 'hidden',
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
+    overflow: "hidden",
   },
 
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
+  closeButton: {},
 
-  backText: {
-    color: '#D9948F',
-    fontWeight: '600',
+  header: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
   },
 
   title: {
-    color: '#F0EBCF',
-    fontWeight: '700',
-    marginTop: 18,
+    color: "#F5F1D1",
+    fontWeight: "700",
+    flexShrink: 1,
   },
 
   divider: {
-    width: '100%',
+    width: "100%",
     height: 1.5,
-    backgroundColor: '#F0EBCF',
+    backgroundColor: "rgba(245, 241, 209, 0.75)",
   },
 
-  socialContainer: {
-  width: '100%',
-  flexDirection: 'column',
-  flexShrink: 0,
-},
+  cardsContainer: {
+    width: "100%",
+    alignItems: "center",
+  },
 
-socialRow: {
-  width: '100%',
-  flexDirection: 'row',
-  alignItems: 'center',
-  flexShrink: 0,
-},
+  card: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    borderColor: "#CF928A",
+    backgroundColor: "rgba(245, 241, 209, 0.10)",
+    paddingHorizontal: 10,
+  },
+
+  description: {
+    color: "#F5F1D1",
+    textAlign: "center",
+  },
 });
+
+export default styles;

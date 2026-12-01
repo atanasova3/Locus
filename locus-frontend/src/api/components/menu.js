@@ -15,11 +15,12 @@ import Steps from "../components/Steps.js";
 import PickTripPopup from "./PickTripPopup";
 import SideMenu from "../components/sideMenu.js";
 import { getTrips, setCurrentTripId } from "../utils/tripStore";
+import { supabase } from "../utils/supabase";
 
 const styles = menuStyles;
 
 
-export default function Menu() {
+export default function Menu({ onStartNavigation }) {
   const { width, height } = useWindowDimensions();
   const {
     menuHeight,
@@ -34,6 +35,17 @@ export default function Menu() {
   const [SideMenuVisible, setSideMenuVisible] = useState(false);
   const [TripsVisible, setTripsVisible] = useState(false);
   const [trips, setTrips] = useState([]);
+
+  // LOG OUT: END THE SESSION AND GO BACK TO THE LOGIN PAGE
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      console.log("COULD NOT SIGN OUT:", e.message);
+    }
+
+    navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+  };
 
   // SECOND MENU BUTTON: SHOW THE SAVED TRIPS
   const openTrips = async () => {
@@ -212,9 +224,11 @@ export default function Menu() {
   onItemPress={(key) => {
     console.log("Selected:", key);
   }}
-  onLogout={() => {
-    console.log("Logout");
+  onAddTrip={() => {
+    setTripsVisible(false);
+    setStepOneVisible(true);
   }}
+  onLogout={handleLogout}
 />
       </LinearGradient>
     </View>
@@ -226,6 +240,13 @@ export default function Menu() {
         setTripsVisible(false);
 
         await setCurrentTripId(trip.id);
+
+        // The navigation opens over the home page, not as a new screen.
+        if (onStartNavigation) {
+          onStartNavigation(trip);
+          return;
+        }
+
         navigation.navigate("Navigation", { trip });
       }}
       onAddTrip={() => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ImageBackground,
   View,
@@ -21,6 +21,7 @@ import PickTripPopup from "../components/PickTripPopup";
 import Steps from "../components/Steps";
 import MyProfile from "../components/myProfile";
 import { TripModal } from "./trip";
+import NavigationPopup from "../components/map";
 import FinishedTripModal from "../components/FinishedTripModal";
 import YourGuide from "../components/yourGuide";
 import homeStyles from "../styles/homeStyles";
@@ -36,12 +37,14 @@ import {
 import {
   useFocusEffect,
   useNavigation,
+  useRoute,
 } from "@react-navigation/native";
 
 const styles = homeStyles;
 
 export default function HomeScreen() {
   const navigation = useNavigation();
+  const route = useRoute();
   const { width, height } = useWindowDimensions();
   const [pickTripPopupVisible, setPickTripPopupVisible] = useState(false);
   const [StepsVisible, setStepsVisible] = useState(false);
@@ -50,6 +53,8 @@ export default function HomeScreen() {
   const [trips, setTrips] = useState([]);
   const [currentTrip, setCurrentTrip] = useState(null);
   const [finishedTrip, setFinishedTrip] = useState(null);
+  // The live navigation opens over the blurred home page, like the trip popup.
+  const [navTrip, setNavTrip] = useState(null);
   const [tripPopup, setTripPopup] = useState({
     trip: null,
     visible: false,
@@ -102,6 +107,15 @@ export default function HomeScreen() {
     });
   };
 
+  // A trip that was just created arrives here and opens as a popup over Home.
+  useEffect(() => {
+    const incomingTrip = route?.params?.trip;
+    if (!incomingTrip) return;
+
+    navigation.setParams({ trip: undefined });
+    openTrip(incomingTrip);
+  }, [route?.params?.trip]);
+
   // refresh
   const closeTripPopup = () => {
     setTripPopup((previous) => ({
@@ -110,6 +124,20 @@ export default function HomeScreen() {
       assistantMode: undefined,
       requestId: undefined,
     }));
+
+    (async () => {
+      const [savedTrips, savedCurrentTrip] = await Promise.all([
+        getTrips(),
+        getCurrentTrip(),
+      ]);
+
+      setTrips(savedTrips);
+      setCurrentTrip(savedCurrentTrip);
+    })();
+  };
+
+  const closeNavigation = () => {
+    setNavTrip(null);
 
     (async () => {
       const [savedTrips, savedCurrentTrip] = await Promise.all([
@@ -175,7 +203,7 @@ export default function HomeScreen() {
           MENU
       ================================================== */}
 
-      <Menu />
+      <Menu onStartNavigation={setNavTrip} />
 
       {/* ==================================================
           SAFE AREA
@@ -625,6 +653,16 @@ export default function HomeScreen() {
           visible={!!finishedTrip}
           trip={finishedTrip}
           onClose={() => setFinishedTrip(null)}
+        />
+      )}
+
+      {/* LIVE NAVIGATION OVER THE BLURRED HOME PAGE */}
+
+      {navTrip && (
+        <NavigationPopup
+          embedded
+          trip={navTrip}
+          onClose={closeNavigation}
         />
       )}
     </ImageBackground>
