@@ -85,6 +85,18 @@ const styles = StyleSheet.create({
     opacity: 0.9,
     marginTop: 2,
   },
+  nameEditRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  nameInput: {
+    flex: 1,
+    minWidth: 0,
+    color: "#CF928A",
+    fontWeight: "600",
+    padding: 0,
+  },
   section: {
     paddingTop: 5,
   },

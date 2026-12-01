@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   useWindowDimensions,
   Modal,
   Pressable,
+  TextInput,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -20,6 +23,10 @@ import Contacts from "../components/socialMedia";
 import myProfileStyles from "../styles/myProfileStyles";
 import { getMyProfileLayoutMetrics } from "../utils/myProfileLayout";
 import MyTripsPopup from "./MyTripsPopup";
+import {
+  changeUsername,
+  getCurrentUser,
+} from "../services/authService";
 
 const styles = myProfileStyles;
 
@@ -31,6 +38,65 @@ export default function MyProfile({ visible, onClose }) {
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
   const [contactsVisible, setContactsVisible] = useState(false);
   const [myTripsVisible, setMyTripsVisible] = useState(false);
+
+  // The account that is signed in on this device.
+  const [profile, setProfile] = useState({ name: "", email: "" });
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [isSavingName, setIsSavingName] = useState(false);
+  const nameInput = useRef(null);
+
+  useEffect(() => {
+    if (!visible) return undefined;
+
+    let active = true;
+
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+
+        const name =
+          user?.user_metadata?.username?.trim() ||
+          (user?.email ? user.email.split("@")[0] : "");
+
+        setProfile({ name, email: user?.email || "" });
+        setNameDraft(name);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [visible]);
+
+  const startEditingName = () => {
+    setNameDraft(profile.name);
+    setIsEditingName(true);
+  };
+
+  const saveName = async () => {
+    const nextName = nameDraft.trim();
+
+    if (!nextName) {
+      setIsEditingName(false);
+      return;
+    }
+
+    setIsSavingName(true);
+
+    try {
+      const user = await changeUsername(nextName);
+      setProfile((current) => ({
+        ...current,
+        name: user?.user_metadata?.username?.trim() || nextName,
+      }));
+      setIsEditingName(false);
+    } catch (error) {
+      Alert.alert("Could not change your name", error.message);
+    } finally {
+      setIsSavingName(false);
+    }
+  };
   const {
     horizontalPadding,
     contentWidth,
@@ -267,7 +333,7 @@ export default function MyProfile({ visible, onClose }) {
               {/* PROFILE CARD */}
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => openItem("Edit profile")}
+                onPress={startEditingName}
                 style={[
                   styles.identityCard,
                   {
@@ -297,14 +363,55 @@ export default function MyProfile({ visible, onClose }) {
                 </View>
 
                 <View style={styles.identityText}>
-                  <Text
-                    style={[
-                      styles.profileName,
-                      { fontSize: rowTextSize + 3 * scale },
-                    ]}
-                  >
-                    Nikol
-                  </Text>
+                  {isEditingName ? (
+                    <View style={styles.nameEditRow}>
+                      <TextInput
+                        ref={nameInput}
+                        value={nameDraft}
+                        onChangeText={setNameDraft}
+                        onSubmitEditing={saveName}
+                        returnKeyType="done"
+                        autoFocus
+                        editable={!isSavingName}
+                        placeholder="Your name"
+                        placeholderTextColor="rgba(207,146,138,0.6)"
+                        style={[
+                          styles.nameInput,
+                          { fontSize: rowTextSize + 3 * scale },
+                        ]}
+                      />
+
+                      {isSavingName ? (
+                        <ActivityIndicator size="small" color="#CF928A" />
+                      ) : (
+                        <TouchableOpacity
+                          onPress={saveName}
+                          hitSlop={{
+                            top: 8,
+                            bottom: 8,
+                            left: 8,
+                            right: 8,
+                          }}
+                        >
+                          <Ionicons
+                            name="checkmark"
+                            size={19 * scale}
+                            color="#CF928A"
+                          />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  ) : (
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.profileName,
+                        { fontSize: rowTextSize + 3 * scale },
+                      ]}
+                    >
+                      {profile.name || "Your name"}
+                    </Text>
+                  )}
 
                   <Text
                     numberOfLines={1}
@@ -313,15 +420,17 @@ export default function MyProfile({ visible, onClose }) {
                       { fontSize: sectionTextSize },
                     ]}
                   >
-                    petrova.nikol@gmail.com
+                    {profile.email || "Not signed in"}
                   </Text>
                 </View>
 
-                <Ionicons
-                  name="create-outline"
-                  size={19 * scale}
-                  color="#CF928A"
-                />
+                {isEditingName ? null : (
+                  <Ionicons
+                    name="create-outline"
+                    size={19 * scale}
+                    color="#CF928A"
+                  />
+                )}
               </TouchableOpacity>
 
               {/* ACCOUNT */}

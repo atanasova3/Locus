@@ -380,10 +380,12 @@ export default function Steps({ visible, onClose, onComplete }) {
               />
             ) : (
               <Step6
-                onNext={(specifications) => {
+                transport={answers.transport}
+                onNext={(travel) => {
                   const finalAnswers = {
                     ...answers,
-                    specifications,
+                    travel,
+                    specifications: travel.specifications,
                   };
                   console.log("FINAL ANSWERS:", finalAnswers);
 

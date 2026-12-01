@@ -43,9 +43,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
+  audioModeButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   activeMode: {
     backgroundColor: "#E5A39B",
     borderRadius: 25,
+  },
+  voiceError: {
+    color: "#FFE0D6",
+    fontSize: 9,
+    lineHeight: 11,
+    fontStyle: "italic",
+    marginTop: 2,
   },
   modeText: {
     color: "#FFF2D7",
@@ -108,6 +120,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "#CF928A",
+  },
+
+  // The microphone while it is listening or recording.
+  actionButtonListening: {
+    backgroundColor: "#FFF0C8",
+    borderColor: "#FFF0C8",
   },
 });
 

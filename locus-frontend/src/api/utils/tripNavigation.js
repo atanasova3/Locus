@@ -96,6 +96,21 @@ export function isArrived(meters, threshold = 55) {
   return Number.isFinite(meters) && meters <= threshold;
 }
 
+// The stop of the plan that is closest to where the traveler actually is.
+export function nearestStop(stops, point) {
+  if (!point || !Array.isArray(stops) || !stops.length) return null;
+
+  let best = null;
+
+  stops.forEach((stop, index) => {
+    const distance = distanceMeters(point, stop);
+    if (!Number.isFinite(distance)) return;
+    if (!best || distance < best.distance) best = { index, distance, stop };
+  });
+
+  return best;
+}
+
 // LOKI'S INSTRUCTION: WHERE TO GO, AND WHAT IS AROUND IT
 export function buildNarration({ stop, nextStop, distance, bearing, locating = false, locationNote = "" }) {
   if (!stop) {
@@ -160,15 +175,28 @@ export function buildStaticMapUrl({
   const w = Math.max(200, Math.min(640, Math.round(width)));
   const h = Math.max(200, Math.min(640, Math.round(height)));
 
-  const params = [`size=${w}x${h}`, "maptype=roadmap", `key=${encodeURIComponent(key)}`];
+  const params = [`size=${w}x${h}`, `key=${encodeURIComponent(key)}`];
+  const url = () => `https://maps.googleapis.com/maps/api/staticmap?${params.join("&")}`;
+  const turn = Math.round((((Number(heading) || 0) % 360) + 360) % 360);
 
-  // FIRST PERSON: THE CAMERA SITS ON THE TRAVELER, TILTED TOWARDS THE STOP
-  if (mode === "firstPerson") {
+  // FOLLOW MODES: THE CAMERA SITS ON THE TRAVELER, SO EVERY NEW POSITION MOVES THE MAP
+  if (mode === "firstPerson" || mode === "satellite") {
     const center = user || points[0];
-    const turn = Math.round((((Number(heading) || 0) % 360) + 360) % 360);
+    const satellite = mode === "satellite";
 
+    params.push(`maptype=${satellite ? "satellite" : "roadmap"}`);
     params.push(`center=${center.lat},${center.lng}`);
-    params.push("zoom=19", "pitch=45", `heading=${turn}`);
+
+    if (satellite) {
+      params.push("zoom=18");
+    } else {
+      params.push("zoom=19", "pitch=45", `heading=${turn}`);
+    }
+
+    // The traveler, so it is clear where "you" are (the live map draws its own).
+    if (user) {
+      params.push(`markers=color:0x2F6BFF|size:mid|label:Y|${center.lat},${center.lng}`);
+    }
 
     const target = points.reduce(
       (best, stop) => (distanceMeters(center, stop) < distanceMeters(center, best) ? stop : best),
@@ -178,8 +206,10 @@ export function buildStaticMapUrl({
       params.push(`markers=color:0x405D38|size:mid|${target.lat},${target.lng}`);
     }
 
-    return `https://maps.googleapis.com/maps/api/staticmap?${params.join("&")}`;
+    return url();
   }
+
+  params.push("maptype=roadmap");
 
   if (points.length > 1) {
     const path = points.map((p) => `${p.lat},${p.lng}`).join("|");
@@ -190,8 +220,8 @@ export function buildStaticMapUrl({
   }
 
   if (user) {
-    params.push(`markers=color:0x2F6BFF|size:mid|${user.lat},${user.lng}`);
+    params.push(`markers=color:0x2F6BFF|size:mid|label:Y|${user.lat},${user.lng}`);
   }
 
-  return `https://maps.googleapis.com/maps/api/staticmap?${params.join("&")}`;
+  return url();
 }

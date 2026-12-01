@@ -2,9 +2,19 @@ require("dotenv").config();
 
 const { createClient } = require("@supabase/supabase-js");
 
+// Supabase renamed these keys (publishable/secret), so accept both namings.
 const supabaseUrl = process.env.SUPABASE_URL?.trim();
-const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const supabaseKey = (
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_SECRET_KEY ||
+  ""
+).trim();
+const supabaseServiceRoleKey = (
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SECRET_KEY ||
+  ""
+).trim();
 
 const hasSupabaseCredentials = Boolean(supabaseUrl && supabaseKey);
 

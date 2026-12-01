@@ -28,6 +28,15 @@ export default function NavigationOverlay({
   onMicrophonePress,
   onModeChange,
   onAdvanceStop,
+
+  // SPOKEN GUIDE
+  speaking = false,
+  voiceLoading = false,
+  voiceError = "",
+
+  // ASKING BY VOICE
+  listening = false,
+  micError = "",
 }) {
   const { width, height } = useWindowDimensions();
 
@@ -117,9 +126,16 @@ export default function NavigationOverlay({
               onPress={() => changeMode("audio")}
               style={[
                 styles.modeButton,
+                styles.audioModeButton,
                 mode === "audio" && styles.activeMode,
               ]}
             >
+              <MaterialCommunityIcons
+                name={voiceLoading ? "loading" : speaking ? "volume-high" : "volume-medium"}
+                size={modeTextSize + 3}
+                color="#FFF2D7"
+              />
+
               <Text
                 style={[
                   styles.modeText,
@@ -134,7 +150,7 @@ export default function NavigationOverlay({
 
           {/* INSTRUCTION TEXT */}
           <Text
-            numberOfLines={6}
+            numberOfLines={mode === "audio" && voiceError ? 4 : 6}
             adjustsFontSizeToFit
             style={[
               styles.instructionText,
@@ -143,6 +159,20 @@ export default function NavigationOverlay({
           >
             {instruction}
           </Text>
+
+          {/* WHY THE AUDIO MODE STAYED SILENT */}
+          {mode === "audio" && voiceError ? (
+            <Text numberOfLines={2} style={styles.voiceError}>
+              {voiceError}
+            </Text>
+          ) : null}
+
+          {/* WHY ASKING BY VOICE DID NOT WORK */}
+          {micError ? (
+            <Text numberOfLines={2} style={styles.voiceError}>
+              {micError}
+            </Text>
+          ) : null}
 
         </View>
 
@@ -275,6 +305,7 @@ export default function NavigationOverlay({
           onPress={onMicrophonePress}
           style={[
             styles.actionButton,
+            listening && styles.actionButtonListening,
             {
               width: actionSize,
               height: actionSize,
@@ -283,9 +314,9 @@ export default function NavigationOverlay({
           ]}
         >
           <MaterialCommunityIcons
-            name="microphone"
+            name={listening ? "stop" : "microphone"}
             size={actionSize * 0.55}
-            color="#FFF0C8"
+            color={listening ? "#405D38" : "#FFF0C8"}
           />
         </Pressable>
 

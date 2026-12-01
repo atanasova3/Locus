@@ -1,7 +1,25 @@
 import { requestJson } from "../utils/http";
+import { supabase } from "../utils/supabase";
 
-export function registerUser({ username, email, password }) {
-  return requestJson("/api/register", {
+// Signing in through the Supabase client is what actually opens a session in the
+// app: it is stored in AsyncStorage, refreshed on its own and restored on restart.
+async function startSession({ email, password }) {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    const mappedError = new Error(error.message);
+    mappedError.status = error.status;
+    throw mappedError;
+  }
+
+  return data;
+}
+
+export async function registerUser({ username, email, password }) {
+  const result = await requestJson("/api/register", {
     method: "POST",
     body: JSON.stringify({
       username,
@@ -9,14 +27,49 @@ export function registerUser({ username, email, password }) {
       password,
     }),
   });
+
+  // The account exists now, so open its session straight away.
+  const data = await startSession({ email, password });
+
+  return {
+    ...result,
+    user: data.user ?? result.user,
+    session: data.session,
+  };
 }
 
-export function loginUser({ email, password }) {
-  return requestJson("/api/login", {
-    method: "POST",
-    body: JSON.stringify({
-      email,
-      password,
-    }),
+export async function loginUser({ email, password }) {
+  const data = await startSession({ email, password });
+
+  return {
+    message: "User logged in successfully",
+    user: data.user,
+    session: data.session,
+  };
+}
+
+// The signed-in account, or null when nobody is logged in.
+export async function getCurrentUser() {
+  const { data } = await supabase.auth.getSession();
+  return data?.session?.user ?? null;
+}
+
+export async function changeUsername(username) {
+  const name = username.trim();
+
+  if (!name) {
+    throw new Error("Please write a name first.");
+  }
+
+  const { data, error } = await supabase.auth.updateUser({
+    data: { username: name },
   });
+
+  if (error) throw error;
+
+  return data?.user ?? null;
+}
+
+export function signOut() {
+  return supabase.auth.signOut();
 }

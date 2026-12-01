@@ -1,11 +1,67 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "./supabase";
 
-const TRIPS_KEY = "locus.trips";
-const CURRENT_KEY = "locus.currentTripId";
+// Trips are kept per account, so signing in as somebody else never shows them.
+const LEGACY_TRIPS_KEY = "locus.trips";
+const LEGACY_CURRENT_KEY = "locus.currentTripId";
+
+const claimedOwners = new Set();
+
+const tripsKeyFor = (userId) =>
+  userId ? `${LEGACY_TRIPS_KEY}.${userId}` : LEGACY_TRIPS_KEY;
+const currentKeyFor = (userId) =>
+  userId ? `${LEGACY_CURRENT_KEY}.${userId}` : LEGACY_CURRENT_KEY;
+
+async function currentUserId() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.user?.id ?? null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// The trips this device saved before accounts existed have no owner yet, so they
+// are handed to the first account that opens the app.
+async function claimLegacyTrips(userId) {
+  if (!userId || claimedOwners.has(userId)) return;
+  claimedOwners.add(userId);
+
+  try {
+    const targetKey = tripsKeyFor(userId);
+    const existing = await AsyncStorage.getItem(targetKey);
+    if (existing) return;
+
+    const legacy = await AsyncStorage.getItem(LEGACY_TRIPS_KEY);
+    if (!legacy) return;
+
+    await AsyncStorage.setItem(targetKey, legacy);
+    await AsyncStorage.removeItem(LEGACY_TRIPS_KEY);
+
+    const legacyCurrent = await AsyncStorage.getItem(LEGACY_CURRENT_KEY);
+    if (legacyCurrent) {
+      await AsyncStorage.setItem(currentKeyFor(userId), legacyCurrent);
+      await AsyncStorage.removeItem(LEGACY_CURRENT_KEY);
+    }
+  } catch (e) {
+    console.log("COULD NOT MOVE TRIPS TO THE ACCOUNT:", e.message);
+  }
+}
+
+async function ownerKeys() {
+  const userId = await currentUserId();
+  if (userId) await claimLegacyTrips(userId);
+
+  return {
+    tripsKey: tripsKeyFor(userId),
+    currentKey: currentKeyFor(userId),
+  };
+}
 
 async function readTrips() {
   try {
-    const raw = await AsyncStorage.getItem(TRIPS_KEY);
+    const { tripsKey } = await ownerKeys();
+    const raw = await AsyncStorage.getItem(tripsKey);
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
@@ -15,7 +71,8 @@ async function readTrips() {
 }
 
 async function writeTrips(trips) {
-  await AsyncStorage.setItem(TRIPS_KEY, JSON.stringify(trips));
+  const { tripsKey } = await ownerKeys();
+  await AsyncStorage.setItem(tripsKey, JSON.stringify(trips));
 }
 
 export async function getTrips() {
@@ -26,13 +83,15 @@ export async function getCurrentTrip() {
   const trips = await readTrips();
   if (!trips.length) return null;
 
-  const id = await AsyncStorage.getItem(CURRENT_KEY).catch(() => null);
+  const { currentKey } = await ownerKeys();
+  const id = await AsyncStorage.getItem(currentKey).catch(() => null);
   return trips.find((trip) => trip.id === id) ?? trips[0];
 }
 
 export async function setCurrentTripId(id) {
   if (!id) return;
-  await AsyncStorage.setItem(CURRENT_KEY, String(id));
+  const { currentKey } = await ownerKeys();
+  await AsyncStorage.setItem(currentKey, String(id));
 }
 
 export function isTripFinished(trip) {
@@ -64,13 +123,14 @@ export async function finishTrip(id, rating) {
   await writeTrips(trips);
 
   // A finished trip should not stay the trip the home page is travelling.
-  const currentId = await AsyncStorage.getItem(CURRENT_KEY).catch(() => null);
+  const { currentKey } = await ownerKeys();
+  const currentId = await AsyncStorage.getItem(currentKey).catch(() => null);
   if (currentId === String(id)) {
     const next = trips.find((trip) => trip.id !== id && !trip.finishedAt);
     if (next) {
-      await AsyncStorage.setItem(CURRENT_KEY, String(next.id));
+      await AsyncStorage.setItem(currentKey, String(next.id));
     } else {
-      await AsyncStorage.removeItem(CURRENT_KEY);
+      await AsyncStorage.removeItem(currentKey);
     }
   }
 

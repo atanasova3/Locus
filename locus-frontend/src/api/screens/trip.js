@@ -6,6 +6,7 @@ import {
   Pressable,
   TextInput,
   Image,
+  Platform,
   useWindowDimensions,
   Animated,
   Easing,
@@ -20,6 +21,15 @@ import tripStyles from "../styles/tripStyles";
 import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
 import { chatAboutTrip } from "../utils/tripApi";
+import {
+  AudioModule,
+  RecordingPresets,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioRecorder,
+} from "expo-audio";
+import { fetchSpeechUrl, transcribeSpeech } from "../utils/voice";
+import { listenInBrowser, readRecordedAudio } from "../utils/listen";
 import { getCurrentTrip, saveTrip } from "../utils/tripStore";
 import DayWeatherPopup from "../components/DayWeatherPopup";
 import DayTipsPopup from "../components/DayTipsPopup";
@@ -228,6 +238,152 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
 
   const wave1 = useRef(new Animated.Value(0)).current;
   const wave2 = useRef(new Animated.Value(0)).current;
+
+  // ==================================================
+  // SPEAKING WITH LOKI: TALK, AND HE ANSWERS OUT LOUD
+  // ==================================================
+
+  // idle | listening | recording | thinking | speaking
+  const [voiceStatus, setVoiceStatus] = useState("idle");
+  const [voiceAnswer, setVoiceAnswer] = useState("");
+  const voicePlayer = useAudioPlayer(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+
+  useEffect(() => {
+    const subscription = voicePlayer.addListener("playbackStatusUpdate", (status) => {
+      if (status.didJustFinish) setVoiceStatus("idle");
+    });
+
+    return () => subscription.remove();
+  }, [voicePlayer]);
+
+  useEffect(() => () => voicePlayer.pause(), [voicePlayer]);
+
+  const speakVoiceAnswer = async (text) => {
+    setVoiceStatus("speaking");
+
+    try {
+      const audioUrl = await fetchSpeechUrl(text);
+      voicePlayer.replace({ uri: audioUrl });
+      voicePlayer.play();
+    } catch (err) {
+      setVoiceStatus("idle");
+      setVoiceAnswer(`${text} (I could not read it out: ${err.message})`);
+    }
+  };
+
+  const askByVoice = async (question) => {
+    const asked = String(question || "").trim();
+
+    if (!asked) {
+      setVoiceStatus("idle");
+      setVoiceAnswer("I did not catch that. Tap the microphone and ask again.");
+      return;
+    }
+
+    setVoiceAnswer("");
+    setVoiceStatus("thinking");
+
+    const history = chatMessages.slice(-6).map((m) => ({ sender: m.sender, text: m.text }));
+
+    setChatMessages((previous) => [
+      ...previous,
+      { id: `${Date.now()}-user`, text: asked, sender: "user" },
+    ]);
+
+    try {
+      const result = await chatAboutTrip({ trip, message: asked, mode: "ask", history });
+      const answer =
+        String(result?.answer || "").trim() || "Sorry, I could not find an answer to that.";
+
+      setChatMessages((previous) => [
+        ...previous,
+        { id: `${Date.now()}-assistant`, text: answer, sender: "assistant" },
+      ]);
+
+      setVoiceAnswer(answer);
+      await speakVoiceAnswer(answer);
+    } catch (err) {
+      setVoiceStatus("idle");
+      setVoiceAnswer(`Sorry, I could not do that: ${err.message}`);
+    }
+  };
+
+  // WEB: one tap listens and asks. PHONE: tap to record, tap again to send.
+  const startVoiceTurn = async () => {
+    if (voiceStatus === "listening" || voiceStatus === "thinking") return;
+
+    if (Platform.OS === "web") {
+      setVoiceAnswer("");
+      setVoiceStatus("listening");
+
+      try {
+        const question = await listenInBrowser();
+        await askByVoice(question);
+      } catch (err) {
+        setVoiceStatus("idle");
+        setVoiceAnswer(err.message);
+      }
+      return;
+    }
+
+    if (voiceStatus !== "recording") {
+      try {
+        const permission = await AudioModule.requestRecordingPermissionsAsync();
+        if (!permission.granted) {
+          throw new Error("Loki needs the microphone. Allow it in your settings to talk to him.");
+        }
+
+        await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+        await recorder.prepareToRecordAsync();
+        recorder.record();
+
+        setVoiceAnswer("");
+        setVoiceStatus("recording");
+      } catch (err) {
+        setVoiceStatus("idle");
+        setVoiceAnswer(err.message);
+      }
+      return;
+    }
+
+    try {
+      await recorder.stop();
+      setVoiceStatus("thinking");
+
+      const recorded = await readRecordedAudio(recorder.uri);
+      const question = await transcribeSpeech(recorded.audio, recorded.mimeType);
+
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      await askByVoice(question);
+    } catch (err) {
+      setVoiceStatus("idle");
+      setVoiceAnswer(err.message);
+    }
+  };
+
+  const voiceLabel =
+    voiceStatus === "listening"
+      ? "Listening…"
+      : voiceStatus === "recording"
+        ? "Recording — tap the mic again when you are done"
+        : voiceStatus === "thinking"
+          ? "Loki is thinking…"
+          : voiceStatus === "speaking"
+            ? "Speaking with Loki"
+            : "Tap the microphone to ask";
+
+  // Opening Loki in voice mode starts the conversation straight away.
+  useEffect(() => {
+    if (!voiceMode) {
+      setVoiceStatus("idle");
+      setVoiceAnswer("");
+      return;
+    }
+
+    startVoiceTurn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceMode]);
 
   // OPEN AI CHAT
   const openChat = () => {
@@ -952,8 +1108,9 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                               );
                             })}
 
-                            {/* MICROPHONE CIRCLE */}
-                            <View
+                            {/* MICROPHONE CIRCLE: TAP TO TALK */}
+                            <Pressable
+                              onPress={startVoiceTurn}
                               style={[
                                 styles.microphoneCircle,
                                 {
@@ -964,11 +1121,11 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                               ]}
                             >
                               <Ionicons
-                                name="mic"
+                                name={voiceStatus === "recording" ? "stop" : "mic"}
                                 size={microphoneIconSize}
                                 color="#F5F1D1"
                               />
-                            </View>
+                            </Pressable>
                           </View>
 
                           {/* SPEAKING TEXT */}
@@ -981,8 +1138,26 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                               },
                             ]}
                           >
-                            Speaking with Loki
+                            {voiceLabel}
                           </Text>
+
+                          {/* WHAT LOKI ANSWERED */}
+                          {voiceAnswer ? (
+                            <Text
+                              numberOfLines={5}
+                              style={[
+                                styles.speakingText,
+                                {
+                                  fontSize: speakingTextFontSize * 0.85,
+                                  marginTop: 6,
+                                  paddingHorizontal: 18,
+                                  textAlign: "center",
+                                },
+                              ]}
+                            >
+                              {voiceAnswer}
+                            </Text>
+                          ) : null}
                         </View>
                       )}
 

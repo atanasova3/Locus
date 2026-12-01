@@ -5,6 +5,7 @@ import {
   Pressable,
   SafeAreaView,
   TextInput,
+  ScrollView,
   KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
@@ -13,13 +14,150 @@ import {
 import styles from "../styles/step6Styles";
 import { getStep6LayoutMetrics } from "../utils/step6Layout";
 
-export default function Step6({ onNext }) {
+function JourneyBlock({ title, label, journey, onChange, byCar, layout }) {
+  return (
+    <View style={styles.section}>
+      <Text style={[styles.sectionTitle, { fontSize: layout.sectionTitleFontSize }]}>
+        {title}
+      </Text>
+
+      {byCar ? (
+        <Text
+          style={[
+            styles.note,
+            { fontSize: layout.noteFontSize, lineHeight: layout.noteLineHeight },
+          ]}
+        >
+          By car, so no ticket is needed. We will plan the drive into the first
+          and last day.
+        </Text>
+      ) : (
+        <>
+          <View style={styles.toggleRow}>
+            {[
+              { key: true, text: "Already booked" },
+              { key: false, text: "Not booked yet" },
+            ].map((option) => {
+              const active = journey.booked === option.key;
+
+              return (
+                <Pressable
+                  key={String(option.key)}
+                  style={[
+                    styles.chip,
+                    { borderRadius: layout.inputRadius },
+                    active && styles.chipActive,
+                  ]}
+                  onPress={() => onChange({ booked: option.key })}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { fontSize: layout.chipFontSize },
+                      active && styles.chipTextActive,
+                    ]}
+                  >
+                    {option.text}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {journey.booked ? (
+            <View style={styles.timesRow}>
+              <View style={styles.timeField}>
+                <Text style={[styles.timeLabel, { fontSize: layout.noteFontSize }]}>
+                  {label}
+                </Text>
+                <TextInput
+                  style={[
+                    styles.timeInput,
+                    {
+                      borderRadius: layout.inputRadius,
+                      borderWidth: layout.inputBorderWidth,
+                      paddingHorizontal: layout.inputPaddingHorizontal,
+                      fontSize: layout.inputFontSize,
+                    },
+                  ]}
+                  value={journey.departTime}
+                  onChangeText={(text) => onChange({ departTime: text })}
+                  placeholder="08:15"
+                  placeholderTextColor="rgba(207, 146, 138, 0.75)"
+                  maxLength={20}
+                />
+              </View>
+
+              <View style={styles.timeField}>
+                <Text style={[styles.timeLabel, { fontSize: layout.noteFontSize }]}>
+                  Arrives
+                </Text>
+                <TextInput
+                  style={[
+                    styles.timeInput,
+                    {
+                      borderRadius: layout.inputRadius,
+                      borderWidth: layout.inputBorderWidth,
+                      paddingHorizontal: layout.inputPaddingHorizontal,
+                      fontSize: layout.inputFontSize,
+                    },
+                  ]}
+                  value={journey.arriveTime}
+                  onChangeText={(text) => onChange({ arriveTime: text })}
+                  placeholder="10:40"
+                  placeholderTextColor="rgba(207, 146, 138, 0.75)"
+                  maxLength={20}
+                />
+              </View>
+            </View>
+          ) : (
+            <Text
+              style={[
+                styles.note,
+                { fontSize: layout.noteFontSize, lineHeight: layout.noteLineHeight },
+              ]}
+            >
+              We will suggest the best ticket and the times you should book.
+            </Text>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+export default function Step6({ onNext, transport }) {
   const { width, height } = useWindowDimensions();
   const layout = getStep6LayoutMetrics(width, height);
+
+  const mode = Array.isArray(transport) ? transport[0] : transport;
+  const byCar = /car|drive/i.test(String(mode || ""));
+
+  const [origin, setOrigin] = useState("");
+  const [outbound, setOutbound] = useState({
+    booked: true,
+    departTime: "",
+    arriveTime: "",
+  });
+  const [inbound, setInbound] = useState({
+    booked: true,
+    departTime: "",
+    arriveTime: "",
+  });
   const [specifications, setSpecifications] = useState("");
 
+  const ready = origin.trim().length > 0;
+
   const handleSave = () => {
-    onNext?.(specifications.trim());
+    if (!ready) return;
+
+    onNext?.({
+      origin: origin.trim(),
+      mode: mode || "",
+      outbound: byCar ? { booked: true } : outbound,
+      inbound: byCar ? { booked: true } : inbound,
+      specifications: specifications.trim(),
+    });
   };
 
   return (
@@ -50,49 +188,101 @@ export default function Step6({ onNext }) {
           },
         ]}
       >
-        Anything else we should know?
+        How are you getting there and back?
       </Text>
 
-      <Text
-        style={[
-          styles.hint,
-          {
-            fontSize: layout.hintFontSize,
-            lineHeight: layout.hintLineHeight,
-            marginBottom: layout.hintMarginBottom,
-          },
-        ]}
-      >
-        e.g. the city you are staying in, a hotel you already booked, your
-        flight times
-      </Text>
-
-      {/* FREE TEXT */}
       <KeyboardAvoidingView
-        style={styles.inputWrapper}
+        style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <TextInput
-          style={[
-            styles.input,
-            {
-              borderRadius: layout.inputRadius,
-              borderWidth: layout.inputBorderWidth,
-              paddingHorizontal: layout.inputPaddingHorizontal,
-              paddingVertical: layout.inputPaddingVertical,
-              fontSize: layout.inputFontSize,
-              lineHeight: layout.inputLineHeight,
-              marginBottom: layout.inputMarginBottom,
-            },
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: layout.buttonHeight + layout.buttonBottom + 12 },
           ]}
-          value={specifications}
-          onChangeText={setSpecifications}
-          placeholder="Write any specifications here..."
-          placeholderTextColor="rgba(207, 146, 138, 0.75)"
-          multiline
-          textAlignVertical="top"
-          maxLength={1000}
-        />
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* ORIGIN */}
+          <Text style={[styles.sectionTitle, { fontSize: layout.sectionTitleFontSize }]}>
+            Where are you travelling from?
+          </Text>
+
+          <TextInput
+            style={[
+              styles.input,
+              {
+                borderRadius: layout.inputRadius,
+                borderWidth: layout.inputBorderWidth,
+                paddingHorizontal: layout.inputPaddingHorizontal,
+                paddingVertical: layout.inputPaddingVertical,
+                fontSize: layout.inputFontSize,
+                marginBottom: layout.sectionGap,
+              },
+            ]}
+            value={origin}
+            onChangeText={setOrigin}
+            placeholder="Home town, e.g. Sofia, Bulgaria"
+            placeholderTextColor="rgba(207, 146, 138, 0.75)"
+            maxLength={120}
+          />
+
+          {/* OUTBOUND */}
+          <JourneyBlock
+            title="Getting there"
+            label={`Departs ${mode || "home"}`}
+            journey={outbound}
+            onChange={(patch) => setOutbound((prev) => ({ ...prev, ...patch }))}
+            byCar={byCar}
+            layout={layout}
+          />
+
+          {/* RETURN */}
+          <JourneyBlock
+            title="Getting back"
+            label="Departs"
+            journey={inbound}
+            onChange={(patch) => setInbound((prev) => ({ ...prev, ...patch }))}
+            byCar={byCar}
+            layout={layout}
+          />
+
+          {/* EXTRA */}
+          <Text style={[styles.sectionTitle, { fontSize: layout.sectionTitleFontSize }]}>
+            Anything else we should know?
+          </Text>
+
+          <Text
+            style={[
+              styles.hint,
+              { fontSize: layout.hintFontSize, lineHeight: layout.hintLineHeight },
+            ]}
+          >
+            e.g. a hotel you already booked, the terminal or station, luggage
+          </Text>
+
+          <TextInput
+            style={[
+              styles.specifications,
+              {
+                borderRadius: layout.inputRadius,
+                borderWidth: layout.inputBorderWidth,
+                paddingHorizontal: layout.inputPaddingHorizontal,
+                paddingVertical: layout.inputPaddingVertical,
+                fontSize: layout.inputFontSize,
+                lineHeight: layout.inputLineHeight,
+              },
+            ]}
+            value={specifications}
+            onChangeText={setSpecifications}
+            placeholder="Write any specifications here..."
+            placeholderTextColor="rgba(207, 146, 138, 0.75)"
+            multiline
+            textAlignVertical="top"
+            maxLength={1000}
+          />
+        </ScrollView>
       </KeyboardAvoidingView>
 
       {/* SAVE */}
@@ -105,8 +295,10 @@ export default function Step6({ onNext }) {
             borderRadius: layout.buttonRadius,
             borderWidth: layout.buttonBorderWidth,
           },
+          !ready && { opacity: 0.6 },
         ]}
         onPress={handleSave}
+        disabled={!ready}
       >
         <Text
           style={[
