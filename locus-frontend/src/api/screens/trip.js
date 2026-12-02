@@ -758,6 +758,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                     scrollEnabled={timelineOpen}
                     nestedScrollEnabled
                     showsVerticalScrollIndicator={false}
+                    style={styles.timelineScroll}
                     contentContainerStyle={{
                       paddingHorizontal: 16 * scale,
                       paddingRight: 30 * scale,

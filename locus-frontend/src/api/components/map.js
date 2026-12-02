@@ -18,6 +18,7 @@ import CloseX from "./CloseX";
 import LiveMap from "./LiveMap";
 import NavigationOverlay from "./navigation";
 import TripTimelinePanel from "./TripTimelinePanel";
+import { TripModal } from "../screens/trip";
 import TripPopup from "./PickTripPopup";
 import EndTripReview from "./endTripReview";
 
@@ -82,6 +83,8 @@ export default function NavigationPopup({
 
   // TRIP POPUP (only when there is no trip to guide)
   const [tripPopupVisible, setTripPopupVisible] = useState(false);
+  // The trip card (plan, chat, voice) opens over the map instead of a new page.
+  const [tripSheet, setTripSheet] = useState(null);
   const [savedTrips, setSavedTrips] = useState([]);
 
   // THE TRIP THAT IS BEING NAVIGATED
@@ -403,9 +406,16 @@ export default function NavigationPopup({
     setTimelineOpen(false);
   };
 
+  // The card is a popup, so it must not touch this screen's own route params.
+  const sheetNavigation = useRef({ setParams: () => {} }).current;
+
+  const openTripSheet = (params = {}) => {
+    setTripSheet({ requestId: Date.now(), ...params });
+  };
+
   const openExpandedTimeline = () => {
     closeTimeline();
-    navigation.navigate("Trip", { trip, openTimeline: true });
+    openTripSheet({ openTimeline: true });
   };
 
   // START YOUR TRIP
@@ -578,20 +588,8 @@ export default function NavigationPopup({
           voiceLoading={voiceState === "loading"}
           voiceError={voiceError}
           onCameraPress={() => console.log("Camera")}
-          onChatPress={() => {
-            navigation.navigate("Trip", {
-              trip,
-              assistantMode: "chat",
-              assistantRequestId: Date.now(),
-            });
-          }}
-          onMicrophonePress={() => {
-            navigation.navigate("Trip", {
-              trip,
-              assistantMode: "voice",
-              assistantRequestId: Date.now(),
-            });
-          }}
+          onChatPress={() => openTripSheet({ assistantMode: "chat" })}
+          onMicrophonePress={() => openTripSheet({ assistantMode: "voice" })}
         />
 
         {/* CLOSE THE NAVIGATION POPUP */}
@@ -682,6 +680,25 @@ export default function NavigationPopup({
           {content}
         </Modal>
       )}
+
+      {/* THE TRIP CARD AS A POPUP OVER THE MAP, NOT A NEW PAGE */}
+
+      {tripSheet ? (
+        <TripModal
+          key={`${trip?.id}-${tripSheet.requestId}`}
+          visible
+          trip={trip}
+          navigation={sheetNavigation}
+          route={{
+            params: {
+              assistantMode: tripSheet.assistantMode,
+              assistantRequestId: tripSheet.requestId,
+              openTimeline: tripSheet.openTimeline,
+            },
+          }}
+          onClose={() => setTripSheet(null)}
+        />
+      ) : null}
 
       {/* TRIP POPUP, ONLY WHEN THERE IS NO TRIP TO GUIDE */}
 

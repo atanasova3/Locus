@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import {
+  Alert,
   View,
   Text,
   Image,
@@ -79,6 +80,11 @@ export default function GeneratingTrip() {
       } catch (e) {
         console.log("GENERATION FAILED:", e.message);
         if (!cancelled) {
+          // Never leave the traveler with a silent jump back to the form.
+          Alert.alert(
+            "Could not plan your trip",
+            `${e.message}\n\nCheck that the Locus backend is running and reachable from this phone.`
+          );
           navigation.goBack();
         }
       }

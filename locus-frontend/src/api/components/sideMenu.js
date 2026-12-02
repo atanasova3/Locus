@@ -18,6 +18,7 @@ import { useNavigation } from "@react-navigation/native";
 import MyProfile from "./myProfile";
 import Contacts from "./socialMedia";
 import MyTripsPopup from "./MyTripsPopup";
+import { TripModal } from "../screens/trip";
 import RatedTripsPopup from "./RatedTripsPopup";
 import YourTickets from "./yourTickets";
 import styles from "../styles/sideMenuStyles";
@@ -120,6 +121,9 @@ export default function SideMenu({
   const [myTripsVisible, setMyTripsVisible] = useState(false);
   const [ratedMode, setRatedMode] = useState(null);
   const [ticketsVisible, setTicketsVisible] = useState(false);
+  // The chat opens as the trip card over the current page, not on a new one.
+  const [tripSheet, setTripSheet] = useState(null);
+  const sheetNavigation = useRef({ setParams: () => {} }).current;
 
   const handleItemPress = (key) => {
     closeMenu();
@@ -131,12 +135,9 @@ export default function SideMenu({
     if (key === "LowRated") setRatedMode("low");
     if (key === "Tickets") setTicketsVisible(true);
 
-    // The chat lives inside the trip page, so open that page on its chat.
+    // The chat lives in the trip card: open it over the current page.
     if (key === "ChatsHistory") {
-      navigation.navigate("Trip", {
-        assistantMode: "chat",
-        assistantRequestId: Date.now(),
-      });
+      setTripSheet({ requestId: Date.now(), assistantMode: "chat" });
     }
 
     onItemPress?.(key);
@@ -316,6 +317,21 @@ export default function SideMenu({
         visible={ticketsVisible}
         onClose={() => setTicketsVisible(false)}
       />
+
+      {tripSheet ? (
+        <TripModal
+          key={tripSheet.requestId}
+          visible
+          navigation={sheetNavigation}
+          route={{
+            params: {
+              assistantMode: tripSheet.assistantMode,
+              assistantRequestId: tripSheet.requestId,
+            },
+          }}
+          onClose={() => setTripSheet(null)}
+        />
+      ) : null}
     </>
   );
 }
