@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   verifyText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
   },
   register: {
     width: "100%",
@@ -68,10 +68,10 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   smallText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
   },
   registerText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
     fontWeight: "600",
   },
 });

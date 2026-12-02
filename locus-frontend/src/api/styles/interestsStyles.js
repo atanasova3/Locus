@@ -21,10 +21,10 @@ export default StyleSheet.create({
     backgroundColor: 'rgba(190,140,130,0.25)',
   },
   selectedType: {
-    borderColor: '#F1EFCD',
+    borderColor: '#F5F1D1',
   },
   typeText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
   },
   selectedText: {
     color: '#CF928A',
@@ -36,7 +36,7 @@ export default StyleSheet.create({
     backgroundColor: 'rgba(210,150,140,0.25)',
   },
   nextText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     fontWeight: '500',
   },
 });

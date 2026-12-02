@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   },
   popup: {
     position: "relative",
-    backgroundColor: "#F5F1EF",
+    backgroundColor: "#F5F1D1",
     borderRadius: 42,
     borderWidth: 3,
     borderColor: "#CF928A",
@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
   },
   mapFallback: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#EAE4DC",
+    backgroundColor: "#F5F1D1",
   },
   walkBadge: {
     position: "absolute",
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   mapToggleTextActive: {
-    color: "#F3F0D5",
+    color: "#F5F1D1",
   },
   endTripButton: {
     position: "absolute",
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   endTripText: {
-    color: "#F3F0D5",
+    color: "#F5F1D1",
     fontSize: 12,
     fontWeight: "600",
   },
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   welcomeText: {
-    color: "#D99590",
+    color: "#CF928A",
     fontStyle: "italic",
     fontWeight: "500",
     textAlign: "center",
@@ -136,11 +136,11 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
-    borderColor: "#D99590",
+    borderColor: "#CF928A",
     backgroundColor: "rgba(145, 91, 85, 0.35)",
   },
   startButtonText: {
-    color: "#F3F0D5",
+    color: "#F5F1D1",
     fontWeight: "500",
     textAlign: "center",
   },

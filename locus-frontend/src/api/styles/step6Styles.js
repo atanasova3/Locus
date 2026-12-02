@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   },
 
   chipTextActive: {
-    color: "#fff4d9",
+    color: "#F5F1D1",
   },
 
   timesRow: {
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   },
 
   saveText: {
-    color: "#fff4d9",
+    color: "#F5F1D1",
     fontWeight: "500",
   },
 });

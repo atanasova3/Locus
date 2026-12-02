@@ -20,7 +20,7 @@ export default StyleSheet.create({
     alignItems: "center",
   },
   backText: {
-    color: "#D99591",
+    color: "#CF928A",
     fontWeight: "600",
   },
   titleContainer: {},
@@ -51,7 +51,7 @@ export default StyleSheet.create({
   addTripCard: {
     flex: 1,
     height: "100%",
-    borderColor: "#D99591",
+    borderColor: "#CF928A",
     overflow: "hidden",
   },
   addTripCardContainer: {

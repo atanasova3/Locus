@@ -138,7 +138,7 @@ export default function Menu({ onStartNavigation }) {
             <Path
               d="M8 25 L42 8 L30 42 L24 28 Z"
               fill="none"
-              stroke="#F3F0D5"
+              stroke="#F5F1D1"
               strokeWidth={4}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -162,7 +162,7 @@ export default function Menu({ onStartNavigation }) {
           >
             <Path
               d="M26 8 V44 M8 26 H44"
-              stroke="#F3F0D5"
+              stroke="#F5F1D1"
               strokeWidth={6}
               strokeLinecap="round"
             />
@@ -185,21 +185,21 @@ export default function Menu({ onStartNavigation }) {
           >
             <Path
               d="M8 12 H44"
-              stroke="#F3F0D5"
+              stroke="#F5F1D1"
               strokeWidth={6}
               strokeLinecap="round"
             />
 
             <Path
               d="M8 26 H44"
-              stroke="#F3F0D5"
+              stroke="#F5F1D1"
               strokeWidth={6}
               strokeLinecap="round"
             />
 
             <Path
               d="M8 40 H44"
-              stroke="#F3F0D5"
+              stroke="#F5F1D1"
               strokeWidth={6}
               strokeLinecap="round"
             />

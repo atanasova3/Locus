@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   },
   dot: {
     borderRadius: 99,
-    backgroundColor: "#F0DFC1",
+    backgroundColor: "#F5F1D1",
   },
 });
 

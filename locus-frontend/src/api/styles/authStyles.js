@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   buttonText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
   },
   or: {
     width: "100%",
@@ -89,14 +89,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   smallText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
   },
   loginText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
     fontWeight: "600",
   },
   registerText: {
-    color: "#fffde8",
+    color: "#F5F1D1",
     fontWeight: "600",
   },
 });

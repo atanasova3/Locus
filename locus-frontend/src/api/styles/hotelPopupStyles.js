@@ -21,10 +21,10 @@ export default StyleSheet.create({
     backgroundColor: 'rgba(190,140,130,0.25)',
   },
   selectedType: {
-    borderColor: '#F1EFCD',
+    borderColor: '#F5F1D1',
   },
   typeText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
   },
   selectedText: {
     color: '#CF928A',
@@ -49,7 +49,7 @@ export default StyleSheet.create({
     backgroundColor: '#CF928A',
   },
   stars: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     letterSpacing: 1,
   },
   ratingLabel: {
@@ -75,7 +75,7 @@ export default StyleSheet.create({
     borderColor: '#CF928A',
   },
   checkmark: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     fontWeight: '500',
     marginTop: -2,
   },
@@ -87,7 +87,7 @@ export default StyleSheet.create({
     alignSelf: 'flex-end',
   },
   step: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
   },
   nextButton: {
     borderColor: '#CF928A',
@@ -96,7 +96,7 @@ export default StyleSheet.create({
     backgroundColor: 'rgba(210,150,140,0.25)',
   },
   nextText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     fontWeight: '500',
   },
 });

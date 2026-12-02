@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   backText: {
-    color: "#D99A96",
+    color: "#CF928A",
     fontWeight: "700",
   },
   headingContainer: {
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
-    color: "#D99A96",
+    color: "#CF928A",
     fontWeight: "700",
     letterSpacing: -0.8,
   },
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   },
   codeBox: {
     borderWidth: 4,
-    borderColor: "#D99A96",
+    borderColor: "#CF928A",
     backgroundColor: "rgba(207,146,138,0.3)",
     justifyContent: "center",
     alignItems: "center",
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 35,
     borderWidth: 3,
-    borderColor: "#D99A96",
+    borderColor: "#CF928A",
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "rgba(217,154,150,0.16)",

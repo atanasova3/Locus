@@ -133,7 +133,7 @@ export default function MyTripsPopup({
                 <Ionicons
                   name="arrow-back"
                   size={layout.backIconSize}
-                  color="#D99591"
+                  color="#CF928A"
                 />
 
                 <Text

@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 export const GRADIENT = ["#405D38", "#806959", "#9C6E68", "#996C66"];
 export const GRADIENT_LOCATIONS = [0, 0.54, 0.67, 0.92];
 export const CREAM = "#F5F1D1";
-export const PINK = "#D99A94";
+export const PINK = "#CF928A";
 
 export default StyleSheet.create({
   overlay: {

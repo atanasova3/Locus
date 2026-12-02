@@ -1345,7 +1345,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                                 color={
                                   activeQuickAction === index
                                     ? "#F5F1D1"
-                                    : "#D99A91"
+                                    : "#CF928A"
                                 }
                               />
 

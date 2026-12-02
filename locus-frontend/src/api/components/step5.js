@@ -101,7 +101,7 @@ export default function Step5({ onClose, onNext }) {
                       width: layout.radioIndicatorSize,
                       height: layout.radioIndicatorSize,
                       borderRadius: layout.radioIndicatorSize,
-                      backgroundColor: "#D99A94",
+                      backgroundColor: "#CF928A",
                     }}
                   />
                 )}

@@ -610,7 +610,7 @@ export default function NavigationPopup({
             <Ionicons
               name={mapModeInfo.icon}
               size={13}
-              color={following ? "#F3F0D5" : "#405D38"}
+              color={following ? "#F5F1D1" : "#405D38"}
             />
             <Text
               style={[styles.mapToggleText, following && styles.mapToggleTextActive]}
@@ -637,7 +637,7 @@ export default function NavigationPopup({
             onPress={() => setReviewVisible(true)}
             style={styles.endTripButton}
           >
-            <Ionicons name="flag-outline" size={13} color="#F3F0D5" />
+            <Ionicons name="flag-outline" size={13} color="#F5F1D1" />
             <Text style={styles.endTripText}>End my trip</Text>
           </Pressable>
         ) : null}

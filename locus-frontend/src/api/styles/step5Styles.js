@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   },
 
   closeText: {
-    color: "#E99A9A",
+    color: "#CF928A",
     fontSize: 26,
     fontWeight: "300",
   },
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   },
 
   checkmark: {
-    color: "#FFF4D9",
+    color: "#F5F1D1",
     fontWeight: "400",
   },
 
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(207, 146, 138, 0.3)",
   },
   nextText: {
-    color: "#fff4d9",
+    color: "#F5F1D1",
     fontWeight: "500",
   },
 });

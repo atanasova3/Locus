@@ -126,7 +126,7 @@ export default function ChangePasswordFormPopup({
         <MaterialCommunityIcons
           name={visible ? "eye-outline" : "eye-off-outline"}
           size={iconSize}
-          color="#D99A96"
+          color="#CF928A"
         />
       </Pressable>
     </View>

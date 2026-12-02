@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: "#F5E5D5",
+    color: "#F5F1D1",
     fontStyle: "italic",
   },
   sendButton: {
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   chatText: {
-    color: "#F5E8CF",
+    color: "#F5F1D1",
     fontStyle: "italic",
   },
   quickActions: {
@@ -149,14 +149,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)",
   },
   quickActionActive: {
-    borderColor: "#F5E8CF",
+    borderColor: "#F5F1D1",
     backgroundColor: "rgba(207,146,138,0.38)",
   },
   quickActionText: {
     color: "#E8C8B5",
   },
   quickActionTextActive: {
-    color: "#F5E8CF",
+    color: "#F5F1D1",
   },
   voiceContainer: {
     flex: 1,
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 100,
   },
   microphoneCircle: {
-    backgroundColor: "#B98079",
+    backgroundColor: "#CF928A",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -80,13 +80,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(207, 146, 138, 0.3)",
   },
   inputText: {
-    color: "#fff4d9",
+    color: "#F5F1D1",
     fontSize: 16,
     fontWeight: "400",
     flexShrink: 1,
   },
   valueText: {
-    color: "#fff4d9",
+    color: "#F5F1D1",
     fontSize: 17,
     fontStyle: "italic",
     fontWeight: "700",
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(207, 146, 138, 0.3)",
   },
   nextText: {
-    color: "#fff4d9",
+    color: "#F5F1D1",
     fontSize: 20,
     fontWeight: "500",
   },

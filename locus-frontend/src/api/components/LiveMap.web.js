@@ -220,7 +220,7 @@ export default function LiveMap({
         bottom: 0,
         width: "100%",
         height: "100%",
-        backgroundColor: "#EAE4DC",
+        backgroundColor: "#F5F1D1",
       }}
     />
   );

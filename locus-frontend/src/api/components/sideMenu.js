@@ -234,7 +234,7 @@ export default function SideMenu({
                   <Ionicons
                     name={item.icon}
                     size={iconSize}
-                    color="#F3F0D5"
+                    color="#F5F1D1"
                   />
                 </Pressable>
               ))}
@@ -268,7 +268,7 @@ export default function SideMenu({
               <Ionicons
                 name="log-out-outline"
                 size={23}
-                color="#F3F0D5"
+                color="#F5F1D1"
               />
             </Pressable>
             

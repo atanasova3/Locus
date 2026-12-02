@@ -4,7 +4,7 @@ const styles = StyleSheet.create({
   line: {
     width: 45,
     height: 7,
-    backgroundColor: "#F7F1D2",
+    backgroundColor: "#F5F1D1",
     borderRadius: 6,
     marginBottom: 5,
   },

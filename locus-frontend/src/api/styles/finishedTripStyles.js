@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   bubbleText: {
-    color: "#F5E8CF",
+    color: "#F5F1D1",
     fontFamily: "Inter_400Regular",
     fontSize: 12,
     fontStyle: "italic",

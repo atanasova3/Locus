@@ -155,7 +155,7 @@ export default function VerificationScreen() {
                 maxLength={1}
                 selectTextOnFocus
                 textAlign="center"
-                selectionColor="#D99791"
+                selectionColor="#CF928A"
                 placeholder="0"
                 placeholderTextColor="rgba(255,255,255,0.25)"
                 style={[

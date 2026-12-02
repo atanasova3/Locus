@@ -133,7 +133,7 @@ export default function NavigationOverlay({
               <MaterialCommunityIcons
                 name={voiceLoading ? "loading" : speaking ? "volume-high" : "volume-medium"}
                 size={modeTextSize + 3}
-                color="#FFF2D7"
+                color="#F5F1D1"
               />
 
               <Text
@@ -279,7 +279,7 @@ export default function NavigationOverlay({
           <MaterialCommunityIcons
             name="camera"
             size={actionSize * 0.55}
-            color="#FFF0C8"
+            color="#F5F1D1"
           />
         </Pressable>
 
@@ -297,7 +297,7 @@ export default function NavigationOverlay({
           <MaterialCommunityIcons
             name="chat"
             size={actionSize * 0.53}
-            color="#FFF0C8"
+            color="#F5F1D1"
           />
         </Pressable>
 
@@ -316,7 +316,7 @@ export default function NavigationOverlay({
           <MaterialCommunityIcons
             name={listening ? "stop" : "microphone"}
             size={actionSize * 0.55}
-            color={listening ? "#405D38" : "#FFF0C8"}
+            color={listening ? "#405D38" : "#F5F1D1"}
           />
         </Pressable>
 

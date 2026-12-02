@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   },
 
   itemText: {
-    color: "#F3F0D5",
+    color: "#F5F1D1",
     fontSize: 15,
     fontWeight: "400",
     textAlign: "right",
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
 
     height: 40,
     borderWidth: 2,
-    borderColor: "#D99A94",
+    borderColor: "#CF928A",
     borderRadius: 25,
 
     flexDirection: "row",
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
 
   logoutText: {
-    color: "#F3F0D5",
+    color: "#F5F1D1",
     fontSize: 16,
   },
 });

@@ -15,7 +15,7 @@ export default StyleSheet.create({
     marginBottom: 12,
   },
   priceText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     fontStyle: 'italic',
     fontWeight: '500',
   },
@@ -39,7 +39,7 @@ export default StyleSheet.create({
     backgroundColor: 'rgba(210,150,140,0.25)',
   },
   selectText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     fontWeight: '500',
   },
 });

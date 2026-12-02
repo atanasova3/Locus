@@ -41,7 +41,7 @@ export default StyleSheet.create({
     backgroundColor: 'rgba(210,150,140,0.25)',
   },
   nextText: {
-    color: '#F1EFCD',
+    color: '#F5F1D1',
     fontWeight: '500',
   },
 });

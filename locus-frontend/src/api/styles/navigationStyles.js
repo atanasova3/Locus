@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginBottom: 7,
     borderWidth: 1,
-    borderColor: "#E8B2A7",
+    borderColor: "#CF928A",
   },
   modeButton: {
     paddingHorizontal: 8,
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   activeMode: {
-    backgroundColor: "#E5A39B",
+    backgroundColor: "#CF928A",
     borderRadius: 25,
   },
   voiceError: {
@@ -60,12 +60,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   modeText: {
-    color: "#FFF2D7",
+    color: "#F5F1D1",
     fontSize: 14,
     fontStyle: "italic",
   },
   instructionText: {
-    color: "#FFF2D7",
+    color: "#F5F1D1",
     lineHeight: 15,
     flex: 1,
     fontWeight: "400",
@@ -89,18 +89,18 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(217, 154, 145, 0.92)",
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: "#E8B2A7",
+    borderColor: "#CF928A",
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   stopLabel: {
-    color: "#FFF2D7",
+    color: "#F5F1D1",
     fontSize: 13,
     fontStyle: "italic",
     flexShrink: 0,
   },
   stopName: {
-    color: "#FFF2D7",
+    color: "#F5F1D1",
     fontSize: 14,
     fontWeight: "bold",
     fontStyle: "italic",
@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
 
   // The microphone while it is listening or recording.
   actionButtonListening: {
-    backgroundColor: "#FFF0C8",
-    borderColor: "#FFF0C8",
+    backgroundColor: "#F5F1D1",
+    borderColor: "#F5F1D1",
   },
 });
 

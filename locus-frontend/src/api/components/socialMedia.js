@@ -91,7 +91,7 @@ export default function Contacts({ visible = true, onBack }) {
           <Ionicons
             name="arrow-back"
             size={backIconSize}
-            color="#D9948F"
+            color="#CF928A"
           />
 
           <Text
@@ -162,7 +162,7 @@ export default function Contacts({ visible = true, onBack }) {
                 <FontAwesome5
                   name="instagram"
                   size={iconSize}
-                  color="#F0EBCF"
+                  color="#F5F1D1"
                 />
               </View>
               <Text style={[styles.socialLabel, { fontSize: socialTextSize }]}>
@@ -189,7 +189,7 @@ export default function Contacts({ visible = true, onBack }) {
                 <FontAwesome5
                   name="tiktok"
                   size={iconSize}
-                  color="#F0EBCF"
+                  color="#F5F1D1"
                 />
               </View>
               <Text style={[styles.socialLabel, { fontSize: socialTextSize }]}>
@@ -216,7 +216,7 @@ export default function Contacts({ visible = true, onBack }) {
                 <FontAwesome5
                   name="facebook"
                   size={iconSize}
-                  color="#F0EBCF"
+                  color="#F5F1D1"
                   solid
                 />
               </View>
@@ -244,7 +244,7 @@ export default function Contacts({ visible = true, onBack }) {
                 <Feather
                   name="mail"
                   size={iconSize}
-                  color="#F0EBCF"
+                  color="#F5F1D1"
                 />
               </View>
               <Text style={[styles.socialLabel, { fontSize: socialTextSize }]}>
@@ -289,19 +289,19 @@ const styles = StyleSheet.create({
   },
 
   backText: {
-    color: '#D9948F',
+    color: '#CF928A',
     fontWeight: '600',
   },
 
   title: {
-    color: '#F0EBCF',
+    color: '#F5F1D1',
     fontWeight: '700',
   },
 
   divider: {
     width: '100%',
     height: 1.5,
-    backgroundColor: '#F0EBCF',
+    backgroundColor: '#F5F1D1',
   },
 
   socialContainer: {
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   },
 
   socialLabel: {
-    color: '#F0EBCF',
+    color: '#F5F1D1',
     fontWeight: '500',
   },
 
