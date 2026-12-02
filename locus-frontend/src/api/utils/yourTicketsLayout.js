@@ -24,30 +24,45 @@ export function getYourTicketsLayoutMetrics(width, height) {
     ? Math.min(width * 0.72, 650)
     : width - horizontalPadding * 2;
 
-  const popupHeight = isVeryShort
-    ? clamp(height * 0.42, 280, 320)
-    : isShort
-    ? clamp(height * 0.54, 330, 390)
-    : isTablet
-    ? clamp(height * 0.58, 420, 530)
-    : clamp(height * 0.50, 350, 422);
-
-  const cardHeight = popupHeight * (isVeryShort ? 0.63 : 0.62);
+  const verticalPadding = (isVeryShort ? 14 : isShort ? 18 : 20) * scale;
+  const titleSize = clamp(width * 0.077, isVerySmall ? 21 : 24, isTablet ? 36 : 30) * scale;
+  const ticketIconSize = (isVerySmall ? 27 : isTablet ? 40 : 35) * scale;
+  const dividerMarginTop = (isVerySmall ? 7 : 10) * scale;
+  const cardsGap = (isVerySmall ? 7 : isSmall ? 9 : isTablet ? 18 : 12) * scale;
+  const cardsMarginTop = (isVeryShort ? 6 : 12) * scale;
+  const cardHeight = Math.min(
+    (isVerySmall ? 128 : isTablet ? 160 : 145) * scale,
+    height * 0.24
+  );
+  const popupBottomPadding = 14 * scale;
+  const headerHeight = Math.max(titleSize * 1.2, ticketIconSize);
+  const popupHeight = Math.min(
+    height - 32,
+    verticalPadding * 2 +
+      headerHeight +
+      dividerMarginTop +
+      1.5 +
+      cardsMarginTop +
+      cardHeight * 2 +
+      cardsGap +
+      popupBottomPadding
+  );
 
   return {
     popupWidth,
     popupHeight,
     popupRadius: (isVerySmall ? 26 : isTablet ? 38 : 34) * scale,
     horizontalPadding: popupWidth * (isTablet ? 0.055 : isVerySmall ? 0.035 : 0.04),
-    verticalPadding: popupHeight * (isVeryShort ? 0.075 : 0.09),
-    titleSize: clamp(width * 0.077, isVerySmall ? 21 : 24, isTablet ? 36 : 30) * scale,
-    ticketIconSize: (isVerySmall ? 27 : isTablet ? 40 : 35) * scale,
+    verticalPadding,
+    popupBottomPadding,
+    titleSize,
+    ticketIconSize,
     closeTop: (isVeryShort ? 10 : 15) * scale,
     closeRight: (isVerySmall ? 10 : isTablet ? 20 : 18) * scale,
     closeIconSize: (isVerySmall ? 24 : isTablet ? 32 : 29) * scale,
-    dividerMarginTop: (isVerySmall ? 7 : 10) * scale,
-    cardsGap: (isVerySmall ? 7 : isSmall ? 9 : isTablet ? 18 : 12) * scale,
-    cardsMarginTop: popupHeight * (isVeryShort ? 0.025 : 0.06),
+    dividerMarginTop,
+    cardsGap,
+    cardsMarginTop,
     cardHeight,
     cardRadius: (isVerySmall ? 22 : isTablet ? 36 : 30) * scale,
     borderSize: isVerySmall ? 3 : isTablet ? 4 : 3,

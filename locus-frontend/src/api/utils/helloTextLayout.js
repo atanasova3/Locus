@@ -5,7 +5,7 @@ export function getHelloTextLayoutMetrics(width, height) {
   const isVeryShort = height < 620;
 
   return {
-    titleSize: 64 * scale,
+    titleSize: 60 * scale,
     logoWidth: Math.min(width - 40, 280 * scale),
     logoHeight: 65 * scale,
     subtitleSize: 24 * scale,

@@ -70,6 +70,71 @@ export async function changeUsername(username) {
   return data?.user ?? null;
 }
 
+export async function sendPasswordChangeVerification() {
+  const { error } = await supabase.auth.reauthenticate();
+
+  if (error) throw error;
+}
+
+export async function changePassword(password, nonce) {
+  if (!nonce) {
+    throw new Error("Verify your email code before changing your password.");
+  }
+
+  const { data, error } = await supabase.auth.updateUser(
+    { password, nonce }
+  );
+
+  if (error) throw error;
+
+  return data?.user ?? null;
+}
+
+export async function sendEmailChangeVerification(email) {
+  if (!email) {
+    throw new Error("Sign in before changing your email address.");
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+
+  if (error) throw error;
+}
+
+export async function verifyEmailChangeVerification(email, token) {
+  if (!email) {
+    throw new Error("Sign in before changing your email address.");
+  }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: "magiclink",
+  });
+
+  if (error) throw error;
+
+  return data?.user ?? null;
+}
+
+export async function changeEmail(email) {
+  const nextEmail = email.trim();
+
+  if (!nextEmail) {
+    throw new Error("Please enter your new email address.");
+  }
+
+  const { data, error } = await supabase.auth.updateUser({
+    email: nextEmail,
+  });
+
+  if (error) throw error;
+
+  return data?.user ?? null;
+}
+
 export function signOut() {
   return supabase.auth.signOut();
 }

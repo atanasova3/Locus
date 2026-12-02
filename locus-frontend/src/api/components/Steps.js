@@ -105,6 +105,7 @@ export default function Steps({ visible, onClose, onComplete }) {
     modalHorizontalPadding,
     modalWidth,
     modalHeight,
+    questionPanelHeight,
     modalRadius,
     modalTopPadding,
     modalSidePadding,
@@ -208,7 +209,7 @@ export default function Steps({ visible, onClose, onComplete }) {
             styles.modal,
             {
               width: modalWidth,
-              height: modalHeight,
+              height: currentStep <= 3 ? questionPanelHeight : modalHeight,
               borderRadius: modalRadius,
               paddingTop: modalTopPadding,
               paddingHorizontal: modalSidePadding,

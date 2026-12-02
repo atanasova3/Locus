@@ -30,6 +30,7 @@ export default function YourTickets({
     popupRadius,
     horizontalPadding,
     verticalPadding,
+    popupBottomPadding,
     titleSize,
     ticketIconSize,
     closeTop,
@@ -77,7 +78,7 @@ export default function YourTickets({
               borderRadius: popupRadius,
               paddingHorizontal: horizontalPadding,
               paddingTop: verticalPadding,
-              paddingBottom: 0,
+              paddingBottom: popupBottomPadding,
             },
           ]}
         >

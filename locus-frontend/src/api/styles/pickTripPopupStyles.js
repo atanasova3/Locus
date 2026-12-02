@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
   },
   cards: {
-    flexGrow: 1,
+    flexGrow: 0,
   },
   cardContainer: {
     flexShrink: 0,

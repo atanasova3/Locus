@@ -24,11 +24,21 @@ import myProfileStyles from "../styles/myProfileStyles";
 import { getMyProfileLayoutMetrics } from "../utils/myProfileLayout";
 import MyTripsPopup from "./MyTripsPopup";
 import {
+  changeEmail,
+  changePassword,
   changeUsername,
   getCurrentUser,
+  sendEmailChangeVerification,
+  sendPasswordChangeVerification,
+  verifyEmailChangeVerification,
 } from "../services/authService";
+import ChangeEmailPopup from "./changeEmail";
+import ChangeEmailVCPopup from "./changeEmailVC";
+import ChangePasswordFormPopup from "./changePassword";
+import ChangePasswordVCPopup from "./changePasswordVC";
 
 const styles = myProfileStyles;
+const accountFlowBackground = require("./photos/background.png");
 
 export default function MyProfile({ visible, onClose }) {
   const { width, height } = useWindowDimensions();
@@ -38,12 +48,16 @@ export default function MyProfile({ visible, onClose }) {
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
   const [contactsVisible, setContactsVisible] = useState(false);
   const [myTripsVisible, setMyTripsVisible] = useState(false);
+  const [panelContentHeight, setPanelContentHeight] = useState(0);
 
   // The account that is signed in on this device.
   const [profile, setProfile] = useState({ name: "", email: "" });
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
+  const [accountFlow, setAccountFlow] = useState(null);
+  const [accountFlowStatus, setAccountFlowStatus] = useState("");
+  const [passwordNonce, setPasswordNonce] = useState("");
   const nameInput = useRef(null);
 
   useEffect(() => {
@@ -68,6 +82,91 @@ export default function MyProfile({ visible, onClose }) {
       active = false;
     };
   }, [visible]);
+
+  useEffect(() => {
+    if (
+      accountFlow !== "passwordVerification" &&
+      accountFlow !== "emailVerification"
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    const sendCode =
+      accountFlow === "passwordVerification"
+        ? sendPasswordChangeVerification
+        : () => sendEmailChangeVerification(profile.email);
+
+    setAccountFlowStatus("");
+
+    sendCode().catch((error) => {
+      if (active) {
+        setAccountFlowStatus(
+          error?.message || "Could not send a verification code."
+        );
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [accountFlow, profile.email]);
+
+  const closeProfile = () => {
+    setAccountFlow(null);
+    setAccountFlowStatus("");
+    onClose?.();
+  };
+
+  const resendAccountFlowCode = async () => {
+    setAccountFlowStatus("");
+
+    try {
+      if (accountFlow === "passwordVerification") {
+        await sendPasswordChangeVerification();
+      } else {
+        await sendEmailChangeVerification(profile.email);
+      }
+    } catch (error) {
+      setAccountFlowStatus(
+        error?.message || "Could not resend the verification code."
+      );
+    }
+  };
+
+  const verifyEmailCode = async (code) => {
+    setAccountFlowStatus("");
+
+    try {
+      await verifyEmailChangeVerification(profile.email, code);
+      setAccountFlowStatus("");
+      setAccountFlow("emailForm");
+    } catch (error) {
+      setAccountFlowStatus(
+        error?.message || "Could not verify your email code."
+      );
+    }
+  };
+
+  const saveAccountChange = async (value) => {
+    try {
+      if (accountFlow === "passwordForm") {
+        await changePassword(value, passwordNonce);
+        Alert.alert("Password changed", "Your password was updated.");
+      } else {
+        await changeEmail(value);
+        Alert.alert(
+          "Check your new email",
+          "We sent a confirmation link to complete the email change."
+        );
+      }
+
+      setAccountFlow(null);
+      setAccountFlowStatus("");
+    } catch (error) {
+      setAccountFlowStatus(error?.message || "Could not save your changes.");
+    }
+  };
 
   const startEditingName = () => {
     setNameDraft(profile.name);
@@ -97,6 +196,14 @@ export default function MyProfile({ visible, onClose }) {
       setIsSavingName(false);
     }
   };
+
+  const startAccountFlow = (type) => {
+    setPasswordNonce("");
+    setAccountFlowStatus("");
+    setAccountFlow(
+      type === "password" ? "passwordVerification" : "emailVerification"
+    );
+  };
   const {
     horizontalPadding,
     contentWidth,
@@ -111,7 +218,7 @@ export default function MyProfile({ visible, onClose }) {
     rowHeight,
     sectionGap,
     panelRadius,
-  } = getMyProfileLayoutMetrics(width, height);
+  } = getMyProfileLayoutMetrics(width, height, panelContentHeight);
 
   const openItem = (label) => {
     console.log(`${label} pressed`);
@@ -243,7 +350,7 @@ export default function MyProfile({ visible, onClose }) {
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={closeProfile}
       statusBarTranslucent
     >
       <View style={styles.modalRoot}>
@@ -252,7 +359,7 @@ export default function MyProfile({ visible, onClose }) {
         {/* CLOSE WHEN TAPPING OUTSIDE */}
         <Pressable
           style={styles.outsideTap}
-          onPress={onClose}
+          onPress={closeProfile}
           accessibilityLabel="Close profile"
         />
 
@@ -298,6 +405,13 @@ export default function MyProfile({ visible, onClose }) {
               bounces={false}
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
+              onContentSizeChange={(_, contentHeight) => {
+                setPanelContentHeight((current) =>
+                  Math.abs(current - contentHeight) > 1
+                    ? contentHeight
+                    : current
+                );
+              }}
             >
               {/* HEADER */}
               <View
@@ -324,7 +438,7 @@ export default function MyProfile({ visible, onClose }) {
                 <View style={styles.headerLine} />
 
                 <CloseX
-                  onPress={onClose}
+                  onPress={closeProfile}
                   size={26}
                   style={styles.closeButton}
                 />
@@ -440,7 +554,13 @@ export default function MyProfile({ visible, onClose }) {
                 <SettingsRow
                   label="Change password"
                   showChevron
-                  onPress={() => openItem("Change password")}
+                  onPress={() => startAccountFlow("password")}
+                />
+
+                <SettingsRow
+                  label="Change email"
+                  showChevron
+                  onPress={() => startAccountFlow("email")}
                 />
 
                 <SettingsRow
@@ -548,7 +668,51 @@ export default function MyProfile({ visible, onClose }) {
           visible={contactsVisible}
           onBack={() => setContactsVisible(false)}
         />
-            </View>
+
+        {accountFlow ? (
+          <View style={styles.accountFlowOverlay}>
+            {accountFlow === "passwordVerification" ? (
+              <ChangePasswordVCPopup
+                backgroundImage={accountFlowBackground}
+                transparentBackground
+                onBack={() => setAccountFlow(null)}
+                onVerify={(nonce) => {
+                  setPasswordNonce(nonce);
+                  setAccountFlowStatus("");
+                  setAccountFlow("passwordForm");
+                }}
+                onResend={resendAccountFlowCode}
+                statusMessage={accountFlowStatus}
+              />
+            ) : accountFlow === "passwordForm" ? (
+              <ChangePasswordFormPopup
+                backgroundImage={accountFlowBackground}
+                transparentBackground
+                onBack={() => setAccountFlow(null)}
+                onSave={saveAccountChange}
+                statusMessage={accountFlowStatus}
+              />
+            ) : accountFlow === "emailVerification" ? (
+              <ChangeEmailVCPopup
+                backgroundImage={accountFlowBackground}
+                transparentBackground
+                onBack={() => setAccountFlow(null)}
+                onVerify={verifyEmailCode}
+                onResend={resendAccountFlowCode}
+                statusMessage={accountFlowStatus}
+              />
+            ) : (
+              <ChangeEmailPopup
+                backgroundImage={accountFlowBackground}
+                transparentBackground
+                onBack={() => setAccountFlow(null)}
+                onSave={saveAccountChange}
+                statusMessage={accountFlowStatus}
+              />
+            )}
+          </View>
+        ) : null}
+      </View>
     </Modal>
 
     <MyTripsPopup

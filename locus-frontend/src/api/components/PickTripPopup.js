@@ -29,6 +29,7 @@ export default function PickTripPopup({
     modalHeight,
     modalRadius,
     modalTopPadding,
+    modalBottomPadding,
     modalSidePadding,
     closeSize,
     closeFontSize,
@@ -79,6 +80,7 @@ export default function PickTripPopup({
               height: modalHeight,
               borderRadius: modalRadius,
               paddingTop: modalTopPadding,
+              paddingBottom: modalBottomPadding,
               paddingHorizontal: modalSidePadding,
             },
           ]}

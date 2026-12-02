@@ -118,9 +118,7 @@ const styles = StyleSheet.create({
   },
 
   saveButton: {
-    position: "absolute",
-    left: 0,
-    right: 0,
+    flexShrink: 0,
     borderColor: "#dc9997",
     alignItems: "center",
     justifyContent: "center",

@@ -101,13 +101,14 @@ export default function MyTripsPopup({
           >
             <LinearGradient
               colors={[
-                "rgba(54, 75, 43, 0.96)",
-                "rgba(91, 83, 61, 0.96)",
-                "rgba(137, 96, 91, 0.97)",
-              ]}
-              locations={[0, 0.48, 1]}
-              start={{ x: 0.2, y: 0 }}
-              end={{ x: 0.8, y: 1 }}
+            '#405D38',
+            '#806959',
+            '#9C6E68',
+            '#996C66',
+          ]}
+          locations={[0, 0.54, 0.67, 0.92]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
               style={StyleSheet.absoluteFill}
             />
 

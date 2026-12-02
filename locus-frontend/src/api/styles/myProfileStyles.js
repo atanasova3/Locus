@@ -7,6 +7,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "rgba(0,0,0,0.20)",
   },
+  accountFlowOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 10,
+  },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.20)",
@@ -29,7 +33,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   panelScrollContent: {
-    flexGrow: 1,
+    flexGrow: 0,
     paddingBottom: 5,
   },
   header: {

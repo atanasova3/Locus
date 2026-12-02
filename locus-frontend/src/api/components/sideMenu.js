@@ -60,6 +60,11 @@ const MENU_ITEMS = [
     icon: "ticket-outline",
     key: "Tickets",
   },
+  {
+    title: "Galery",
+    icon: "photo-outline",
+    key: "Galery",
+  }
 ];
 
 export default function SideMenu({

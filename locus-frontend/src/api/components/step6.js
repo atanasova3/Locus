@@ -197,10 +197,7 @@ export default function Step6({ onNext, transport }) {
       >
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: layout.buttonHeight + layout.buttonBottom + 12 },
-          ]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 30 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -283,32 +280,32 @@ export default function Step6({ onNext, transport }) {
             maxLength={1000}
           />
         </ScrollView>
-      </KeyboardAvoidingView>
 
-      {/* SAVE */}
-      <Pressable
-        style={[
-          styles.saveButton,
-          {
-            height: layout.buttonHeight,
-            bottom: layout.buttonBottom,
-            borderRadius: layout.buttonRadius,
-            borderWidth: layout.buttonBorderWidth,
-          },
-          !ready && { opacity: 0.6 },
-        ]}
-        onPress={handleSave}
-        disabled={!ready}
-      >
-        <Text
+        {/* SAVE */}
+        <Pressable
           style={[
-            styles.saveText,
-            { fontSize: layout.buttonFontSize },
+            styles.saveButton,
+            {
+              height: layout.buttonHeight,
+              marginBottom: layout.buttonBottom,
+              borderRadius: layout.buttonRadius,
+              borderWidth: layout.buttonBorderWidth,
+            },
+            !ready && { opacity: 0.6 },
           ]}
+          onPress={handleSave}
+          disabled={!ready}
         >
-          Save
-        </Text>
-      </Pressable>
+          <Text
+            style={[
+              styles.saveText,
+              { fontSize: layout.buttonFontSize },
+            ]}
+          >
+            Save
+          </Text>
+        </Pressable>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

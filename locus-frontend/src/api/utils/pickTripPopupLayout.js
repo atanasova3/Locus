@@ -20,38 +20,50 @@ export function getPickTripPopupLayoutMetrics(width, height) {
     ? Math.min(width * 0.72, 650)
     : width - modalHorizontalPadding * 2;
   const cardLayout = getAddTripCardLayoutMetrics(width, height);
+  const modalTopPadding = isVeryShort
+    ? 38
+    : isShort
+    ? 43
+    : isTablet
+    ? 55
+    : 50;
+  const modalBottomPadding = 14 * scale;
+  const titleSize = clamp(width * 0.08, 24, isTablet ? 38 : 32) * scale;
+  const lineMarginTop = (isVerySmall ? 5 : isShort ? 7 : 8) * scale;
+  const emptySize = clamp(width * 0.04, 14, isTablet ? 18 : 16) * scale;
+  const emptyMarginTop = (isVeryShort ? 7 : isShort ? 9 : 11) * scale;
+  const cardsPaddingTop = (isVeryShort ? 3 : isShort ? 4 : 5) * scale;
+  const modalHeight = Math.min(
+    height - 32,
+    modalTopPadding +
+      titleSize * 1.25 +
+      lineMarginTop +
+      1 +
+      emptyMarginTop +
+      emptySize * 1.3 +
+      cardsPaddingTop +
+      cardLayout.cardHeight +
+      modalBottomPadding
+  );
 
   return {
     modalHorizontalPadding,
     modalWidth,
-    modalHeight: Math.min(height - 32, isVeryShort
-      ? 340
-      : isShort
-      ? 360
-      : isTablet
-      ? 530
-      : isSmall
-      ? 460
-      : 470),
+    modalHeight,
     modalRadius: (isVerySmall ? 24 : isTablet ? 36 : 32) * scale,
-    modalTopPadding: isVeryShort
-      ? 38
-      : isShort
-      ? 43
-      : isTablet
-      ? 55
-      : 50,
+    modalTopPadding,
+    modalBottomPadding,
     modalSidePadding: isVerySmall ? 14 : isSmall ? 16 : isTablet ? 25 : 18,
     closeSize: (isVerySmall ? 26 : isTablet ? 34 : 30) * scale,
     closeFontSize: (isVerySmall ? 24 : isTablet ? 32 : 28) * scale,
     closeRight: (isVerySmall ? 12 : isTablet ? 20 : 17) * scale,
     closeTop: (isVeryShort ? 7 : isTablet ? 12 : 10) * scale,
-    titleSize: clamp(width * 0.08, 24, isTablet ? 38 : 32) * scale,
+    titleSize,
     titleMarginTop: (isVeryShort ? 0 : isTablet ? 3 : 0) * scale,
-    lineMarginTop: (isVerySmall ? 5 : isShort ? 7 : 8) * scale,
-    emptySize: clamp(width * 0.04, 14, isTablet ? 18 : 16) * scale,
-    emptyMarginTop: (isVeryShort ? 7 : isShort ? 9 : 11) * scale,
-    cardsPaddingTop: (isVeryShort ? 3 : isShort ? 4 : 5) * scale,
+    lineMarginTop,
+    emptySize,
+    emptyMarginTop,
+    cardsPaddingTop,
     cardsGap: (isVerySmall ? 16 : isSmall ? 20 : isTablet ? 10 : 25) * scale,
     cardWidth: cardLayout.cardWidth,
     cardHeight: cardLayout.cardHeight,
