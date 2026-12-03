@@ -7,7 +7,6 @@ import {
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
-  Platform,
   useWindowDimensions,
 } from "react-native";
 
@@ -191,14 +190,14 @@ export default function Step6({ onNext, transport }) {
         How are you getting there and back?
       </Text>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      {/* PADDING ON BOTH PLATFORMS: "height" SETS AN EXPLICIT HEIGHT, WHICH
+          COLLAPSES THE FORM TO NOTHING INSIDE A MODAL ON ANDROID. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: 30 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           {/* ORIGIN */}
@@ -287,6 +286,7 @@ export default function Step6({ onNext, transport }) {
             styles.saveButton,
             {
               height: layout.buttonHeight,
+              marginTop: 8,
               marginBottom: layout.buttonBottom,
               borderRadius: layout.buttonRadius,
               borderWidth: layout.buttonBorderWidth,

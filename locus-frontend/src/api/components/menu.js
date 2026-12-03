@@ -4,7 +4,6 @@ import {
   Pressable,
   Image,
   useWindowDimensions,
-  Modal
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
@@ -206,17 +205,13 @@ export default function Menu({ onStartNavigation }) {
           </Svg>
         </Pressable>
 
-        <Modal
+        {/* STEPS IS A MODAL OF ITS OWN: NESTING IT IN A SECOND MODAL MADE THE
+            OUTER FOCUS TRAP TAKE FOCUS BACK, SO TEXT FIELDS NEVER GOT A CURSOR. */}
+<Steps
   visible={StepOneVisible}
-  transparent
-  animationType="fade"
-  onRequestClose={() => setStepOneVisible(false)}
->
-  <Steps
-    onClose={() => setStepOneVisible(false)}
-    onComplete={(answers) => navigation.navigate("GeneratingTrip", { answers })}
-  />
-</Modal>
+  onClose={() => setStepOneVisible(false)}
+  onComplete={(answers) => navigation.navigate("GeneratingTrip", { answers })}
+/>
 
 <SideMenu
   visible={SideMenuVisible}

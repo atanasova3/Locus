@@ -105,6 +105,8 @@ export default function Steps({ visible, onClose, onComplete }) {
     modalHorizontalPadding,
     modalWidth,
     modalHeight,
+    // A stale bundle must never leave the form with no height at all.
+    modalFormHeight = modalHeight,
     questionPanelHeight,
     modalRadius,
     modalTopPadding,
@@ -209,7 +211,12 @@ export default function Steps({ visible, onClose, onComplete }) {
             styles.modal,
             {
               width: modalWidth,
-              height: currentStep <= 3 ? questionPanelHeight : modalHeight,
+              height:
+                currentStep <= 3
+                  ? questionPanelHeight
+                  : currentStep === 6
+                  ? modalFormHeight
+                  : modalHeight,
               borderRadius: modalRadius,
               paddingTop: modalTopPadding,
               paddingHorizontal: modalSidePadding,
