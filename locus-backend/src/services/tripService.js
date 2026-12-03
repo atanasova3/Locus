@@ -1,5 +1,14 @@
+const { weatherForTrip } = require("./weatherService");
+
 const MODEL = process.env.LLM_MODEL;
 const PREFERRED_MODELS = (process.env.LLM_MODEL_PREFERRED || "")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+
+// Chat answers need to feel quick, so they draw from their own pool of fast
+// models and never sleep between attempts. Trip generation keeps the big pool.
+const CHAT_MODELS = (process.env.LLM_MODEL_CHAT || "")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -249,7 +258,12 @@ function modelForAttempt(attempt) {
   return ATTEMPT_MODELS[Math.min(attempt - 1, ATTEMPT_MODELS.length - 1)];
 }
 
-async function callModel(prompt, maxTokens, attempt = 1) {
+async function callModel(prompt, maxTokens, attempt = 1, options = {}) {
+  const attemptModel = options.models
+    ? options.models[(attempt - 1) % options.models.length]
+    : modelForAttempt(attempt);
+  const idleMs = options.idleMs || IDLE_TIMEOUT_MS;
+  const hardMs = options.hardMs || ATTEMPT_TIMEOUT_MS;
   if (!process.env.LLM_KEY || !process.env.LLM_URL || !MODEL) {
     throw new Error("LLM_URL, LLM_KEY or LLM_MODEL missing in .env");
   }
@@ -266,21 +280,19 @@ async function callModel(prompt, maxTokens, attempt = 1) {
     idleTimer = setTimeout(() => {
       timedOut = timedOut || "idle";
       controller.abort();
-    }, IDLE_TIMEOUT_MS);
+    }, idleMs);
   };
   const hardTimer = setTimeout(() => {
     timedOut = timedOut || "slow";
     controller.abort();
-  }, ATTEMPT_TIMEOUT_MS);
+  }, hardMs);
   hardTimer.unref?.();
 
   const timeoutError = () => {
     const error = new Error(
       timedOut === "idle"
-        ? `${modelForAttempt(attempt)} stopped responding for ${Math.round(
-            IDLE_TIMEOUT_MS / 1000
-          )}s`
-        : `${modelForAttempt(attempt)} took longer than ${Math.round(ATTEMPT_TIMEOUT_MS / 1000)}s`
+        ? `${attemptModel} stopped responding for ${Math.round(idleMs / 1000)}s`
+        : `${attemptModel} took longer than ${Math.round(hardMs / 1000)}s`
     );
     error.timeout = true;
     error.retryable = true;
@@ -298,14 +310,16 @@ async function callModel(prompt, maxTokens, attempt = 1) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: modelForAttempt(attempt),
+        model: attemptModel,
         messages: [{ role: "user", content: prompt }],
         max_tokens: maxTokens,
         temperature: 0.2,
         // Reasoning models otherwise spend the whole output budget thinking and
         // the JSON answer gets cut off (finish_reason=length) before the day is written.
-        reasoning: { effort: "low" },
-        response_format: { type: "json_object" },
+        ...(options.reasoning === null
+          ? {}
+          : { reasoning: options.reasoning || { effort: "low" } }),
+        ...(options.json === false ? {} : { response_format: { type: "json_object" } }),
         stream: true,
       }),
     });
@@ -346,7 +360,7 @@ async function callModel(prompt, maxTokens, attempt = 1) {
     }
 
     let finishReason = null;
-    let model = modelForAttempt(attempt);
+    let model = attemptModel;
     let usage = null;
     let buffer = "";
     const reader = res.body.getReader();
@@ -382,7 +396,10 @@ async function callModel(prompt, maxTokens, attempt = 1) {
         if (event.model) model = event.model;
         if (event.usage) usage = event.usage;
         const choice = event.choices?.[0];
-        if (choice?.delta?.content) content += choice.delta.content;
+        if (choice?.delta?.content) {
+          content += choice.delta.content;
+          if (options.onDelta) options.onDelta(choice.delta.content);
+        }
         if (choice?.finish_reason) finishReason = choice.finish_reason;
       }
     }
@@ -593,9 +610,16 @@ async function generateTrip(answers) {
 // TRIP CHAT: answer questions about a plan, or rewrite it on request.
 // ----------------------------------------------------------------
 
-const ASK_TOKENS = [3000, 6000];
-const EDIT_TOKENS = [20000, 32000, 32000];
+const ASK_TOKENS = 900;
+const ASK_WORDS = 90;
+const EDIT_TOKENS = [8000, 8000, 12000];
 const CHAT_ATTEMPTS = 3;
+// Answers are short, so a silent model can be dropped quickly instead of
+// holding the traveler for the 25s/100s used by trip generation.
+const CHAT_IDLE_TIMEOUT_MS = 12000;
+const CHAT_HARD_TIMEOUT_MS = 45000;
+const EDIT_IDLE_TIMEOUT_MS = 20000;
+const EDIT_HARD_TIMEOUT_MS = 90000;
 
 function compactTrip(trip) {
   return {
@@ -624,87 +648,75 @@ function historyLines(history) {
     .join("\n");
 }
 
-function normalizeEditedTrip(json, original) {
-  const days = Array.isArray(json?.days)
-    ? json.days.filter((d) => Array.isArray(d.items) && d.items.length > 0)
-    : [];
-  if (!original?.days?.length || days.length !== original.days.length) return null;
+// A compact, readable plan: times and place names are all Loki needs to cite
+// the itinerary, and dropping every description and coordinate keeps the
+// prompt ~10x smaller, which is most of the wait on free models.
+function planSummary(trip) {
+  const days = (Array.isArray(trip?.days) ? trip.days : []).map((d) => {
+    const items = (Array.isArray(d.items) ? d.items : [])
+      .map((it) => `${it.time} ${it.title}`)
+      .join("; ");
+    return `Day ${d.id} (${d.date} ${d.weekday}): ${items}`;
+  });
 
-  return {
-    title:
-      typeof json.title === "string" && json.title.trim()
-        ? json.title.trim()
-        : original.title,
-    destination: json.destination || original.destination,
-    days: days.map((d, i) => {
-      const source = original.days[i];
-      return {
-        ...source,
-        id: source.id,
-        day: source.day,
-        date: source.date,
-        weekday: source.weekday,
-        items: d.items.map((it) => ({
-          ...it,
-          time: it.time || "",
-          title: it.title || "",
-          description: it.description || "",
-        })),
-      };
-    }),
-  };
+  return `${trip?.title || "Trip"} - ${trip?.destination || ""}\n${days.join("\n")}`;
 }
 
-async function chatAboutTrip({ trip, message, mode = "ask", history = [] }) {
-  if (!trip?.days?.length) throw new Error("There is no trip to talk about yet");
-  if (!message || !String(message).trim()) throw new Error("The message is empty");
+// Weather is only relevant to some questions. Putting it in every prompt made
+// Loki recap the forecast before answering everything, so it is added only when
+// the traveler asks about weather, clothing or packing.
+const WEATHER_QUESTION =
+  /\b(weather|forecast|rain|rainy|raining|snow|snowing|sunny|cloudy|overcast|temperature|degrees|warm|cold|chilly|freezing|wind|windy|humid|heat|heatwave|wear|wearing|jacket|coat|umbrella|pack|packing|dress|layers)\b/i;
 
-  const question = String(message).trim();
-  const plan = JSON.stringify(compactTrip(trip));
+function wantsWeather(question) {
+  return WEATHER_QUESTION.test(String(question || ""));
+}
+
+function askPrompt(trip, question, history, weather) {
   const conversation = historyLines(history);
-  const editing = mode === "edit";
 
-  const prompt = editing
-    ? `You are updating an existing trip plan. Apply the traveler's requested change and return the COMPLETE updated plan.\n\nCURRENT TRIP (JSON):\n${plan}\n\nREQUESTED CHANGE:\n${question}\n\nRULES:\n- Keep exactly ${trip.days.length} days, with the same day id, date and weekday for each day.\n- Keep the rest of the itinerary: only change what the request asks about.\n- Keep 11-14 items per day, from waking up to going to bed, including breakfast, travel steps, lunch, rest, dinner and bed.\n- If an activity, meal or place is replaced or added, recalculate the times of the following items so the day stays chronological, realistic and non-overlapping, and correct the travel minutes mentioned in descriptions.\n- Use real, existing places with real coordinates. Never contradict the traveler's fixed bookings, dates or destinations.\n- Descriptions stay specific and useful (1-3 sentences).\n\nRespond ONLY with a raw JSON object, no markdown, in exactly this shape:\n{"title":"string","destination":"string","days":[{"id":1,"date":"14","weekday":"M","items":[{"time":"07:30 AM","title":"string","description":"string","lat":0,"lng":0}]}]}`
-    : `You are Loki, the traveler's trip assistant. Answer the question using the itinerary below. Be concrete: cite the day, time and place from the plan whenever possible. If the plan does not contain the answer, say so and give a short practical suggestion instead.\n\nTRIP (JSON):\n${plan}\n${conversation ? `\nCONVERSATION SO FAR:\n${conversation}\n` : ""}\nQUESTION:\n${question}\n\nRespond ONLY with a raw JSON object, no markdown: {"answer":"your answer in the traveler's language, max 120 words"}`;
+  return `You are Loki, the traveler's trip assistant. Answer using the plan below. Cite the day, time and place whenever the plan has them; if the plan does not contain the answer, say so and give a short practical suggestion instead.\nReply in the traveler's language, under ${ASK_WORDS} words, as plain text only - no JSON, no markdown, no lists.\nAnswer only the question asked right now. Do not repeat, recap or summarize earlier answers${weather ? "" : ", and do not mention the weather unless the question is about it"}.${weather ? `\n\n${weather}\nThe question is about weather or clothing: answer from this live weather and never say you have no access to weather data. The day labels in the plan are the trip's own dates, not today's date.` : ""}\n\nPLAN:\n${planSummary(trip)}${conversation ? `\n\nCONVERSATION SO FAR:\n${conversation}\n` : ""}\n\nQUESTION:\n${question}`;
+}
 
-  const tokens = editing ? EDIT_TOKENS : ASK_TOKENS;
+const CHAT_MODEL_POOL = CHAT_MODELS.length ? CHAT_MODELS : ATTEMPT_MODELS;
+
+// Answers one trip question with a short, plain-text reply. Rate-limited or
+// silent free models are dropped instantly and the next one is tried, and the
+// words are handed to onDelta as they arrive so the app can show them live.
+async function askLoki({ trip, message, history = [], onDelta }) {
+  // Live weather makes "what will the weather be, what should I wear" answerable;
+  // it is cached per destination and only fetched for questions that need it.
+  const weather = wantsWeather(message) ? await weatherForTrip(trip) : "";
+  const prompt = askPrompt(trip, message, history, weather);
   let lastError;
 
   for (let attempt = 1; attempt <= CHAT_ATTEMPTS; attempt++) {
+    const model = CHAT_MODEL_POOL[(attempt - 1) % CHAT_MODEL_POOL.length];
+
     try {
-      const out = await callModel(prompt, tokens[Math.min(attempt - 1, tokens.length - 1)], attempt);
-      if (out.finishReason === "length") {
-        throw new Error("the answer was cut off");
-      }
+      const out = await callModel(prompt, ASK_TOKENS, attempt, {
+        models: CHAT_MODEL_POOL,
+        json: false,
+        // Hidden reasoning is what made short answers take 10-15s; without it
+        // the same free models answer in 1-3s.
+        reasoning: { enabled: false },
+        idleMs: CHAT_IDLE_TIMEOUT_MS,
+        hardMs: CHAT_HARD_TIMEOUT_MS,
+        onDelta,
+      });
 
-      const json = extractJson(out.content);
-
-      if (!editing) {
-        if (!json.answer || typeof json.answer !== "string") {
-          throw new Error("the assistant returned no answer");
-        }
-        return { answer: json.answer.trim() };
-      }
-
-      const updated = normalizeEditedTrip(json, trip);
-      if (!updated) throw new Error("the updated plan came back incomplete");
-
-      console.log(
-        `TRIP EDIT OK via ${out.model} (${updated.days.length} day(s), ` +
-          `${updated.days.reduce((n, d) => n + d.items.length, 0)} items)`
-      );
-      return {
-        answer: "Done - I updated your plan. Open the timeline to see the new schedule.",
-        trip: updated,
-      };
+      const answer = String(out.content || "").trim();
+      if (!answer) throw new Error("the assistant returned no answer");
+      return { answer };
     } catch (e) {
       lastError = e;
-      console.error(`TRIP CHAT ATTEMPT ${attempt}/${CHAT_ATTEMPTS} failed:`, e.message);
-      if (e.retryable === false || e.quotaExhausted) break;
-      if (attempt < CHAT_ATTEMPTS) {
-        await new Promise((r) => setTimeout(r, e.timeout ? 1000 : 2500 * attempt));
-      }
+      console.error(`LOKI ASK ATTEMPT ${attempt}/${CHAT_ATTEMPTS} via ${model} failed:`, e.message);
+      // The model already wrote part of an answer, so keep that instead of
+      // throwing it away and making the traveler wait for another model.
+      if (e.partial && e.partial.trim()) return { answer: e.partial.trim() };
+      if (e.quotaExhausted) break;
+      // No sleep here on purpose: free models answer 429 often, and a next-model
+      // retry should cost a few hundred milliseconds, not 2.5-5 seconds.
     }
   }
 
@@ -715,9 +727,138 @@ async function chatAboutTrip({ trip, message, mode = "ask", history = [] }) {
     );
   }
   if (lastError?.timeout) {
-    throw new Error("The AI model was too slow to answer. Please try again.");
+    throw new Error("Loki was too slow to answer. Please ask again.");
   }
   throw lastError;
 }
 
-module.exports = { generateTrip, buildPrompt, chatAboutTrip };
+// The model only sends back the days whose schedule changes; everything else is
+// kept exactly as the traveler had it. Rewriting a whole 13-day plan was both
+// very slow and easy for a free model to truncate, which is why edits failed.
+function applyDayEdits(json, original) {
+  const changes = Array.isArray(json?.days) ? json.days : [];
+  if (!Array.isArray(original?.days) || !original.days.length) return null;
+
+  const byId = new Map(original.days.map((d) => [Number(d.id), d]));
+  const rewritten = new Map();
+
+  for (const change of changes) {
+    const source = byId.get(Number(change?.id));
+    if (!source) continue;
+
+    const items = (Array.isArray(change.items) ? change.items : [])
+      .filter((it) => it && (it.title || it.time))
+      .map((it, i) => ({
+        ...(source.items?.[i] || {}),
+        time: it.time || source.items?.[i]?.time || "",
+        title: it.title || "",
+        description: it.description || "",
+        lat: Number.isFinite(Number(it.lat)) ? Number(it.lat) : source.items?.[i]?.lat,
+        lng: Number.isFinite(Number(it.lng)) ? Number(it.lng) : source.items?.[i]?.lng,
+      }));
+
+    if (items.length) rewritten.set(Number(change.id), { ...source, items });
+  }
+
+  if (!rewritten.size) return null;
+
+  return {
+    ...original,
+    days: original.days.map((d) => rewritten.get(Number(d.id)) || d),
+  };
+}
+
+async function chatAboutTrip({ trip, message, mode = "ask", history = [] }) {
+  if (!trip?.days?.length) throw new Error("There is no trip to talk about yet");
+  if (!message || !String(message).trim()) throw new Error("The message is empty");
+
+  const question = String(message).trim();
+  const editing = mode === "edit";
+
+  // Questions never rewrite the plan, so they take the fast path: a compact
+  // plan, a short plain-text answer and the quick model pool.
+  if (!editing) return askLoki({ trip, message: question, history });
+
+  const plan = JSON.stringify(compactTrip(trip));
+
+  const prompt = `You are Loki, updating an existing trip plan. Apply the traveler's requested change.
+
+Return ONLY the days whose schedule actually changes. Every other day stays exactly as it is and must not be returned.
+
+CURRENT TRIP (JSON):
+${plan}
+
+REQUESTED CHANGE:
+${question}
+
+RULES:
+- Return each changed day complete, with 11-14 items from waking up to going to bed: breakfast, travel steps, lunch, rest, dinner and bed.
+- Use the same day id as in the plan. Never invent a day id, and never change a day's date or weekday.
+- Change only what the request asks about; keep the untouched parts of that day where possible.
+- If an item is added, removed or replaced, fix the times of the following items so the day stays chronological and does not overlap.
+- Use real, existing places with real coordinates. Never contradict the traveler's fixed bookings or destinations.
+- If the change concerns the whole trip (for example shifting every day), return every day.
+
+Respond ONLY with a raw JSON object, no markdown:
+{"answer":"one short sentence about what you changed","days":[{"id":3,"items":[{"time":"07:30 AM","title":"string","description":"string","lat":0,"lng":0}]}]}`;
+
+  let lastError;
+
+  for (let attempt = 1; attempt <= CHAT_ATTEMPTS; attempt++) {
+    try {
+      const out = await callModel(
+        prompt,
+        EDIT_TOKENS[Math.min(attempt - 1, EDIT_TOKENS.length - 1)],
+        attempt,
+        {
+          models: CHAT_MODEL_POOL,
+          reasoning: { enabled: false },
+          idleMs: EDIT_IDLE_TIMEOUT_MS,
+          hardMs: EDIT_HARD_TIMEOUT_MS,
+        }
+      );
+
+      const json = extractJson(out.content);
+      const updated = applyDayEdits(json, trip);
+
+      if (!updated) throw new Error("the updated plan came back incomplete");
+
+      console.log(`TRIP EDIT OK via ${out.model} (${json.days.length} day(s) changed)`);
+
+      return {
+        answer:
+          (typeof json.answer === "string" && json.answer.trim()) ||
+          "Done - I updated your plan. Open the timeline to see the new schedule.",
+        trip: updated,
+      };
+    } catch (e) {
+      lastError = e;
+      console.error(`TRIP EDIT ATTEMPT ${attempt}/${CHAT_ATTEMPTS} failed:`, e.message);
+      if (e.retryable === false || e.quotaExhausted) break;
+    }
+  }
+
+  if (lastError?.quotaExhausted) {
+    throw new Error(
+      "The AI model's free daily quota is used up. Try again after the daily reset " +
+        "(around midnight UTC), or add credits at openrouter.ai/settings/credits."
+    );
+  }
+  if (lastError?.timeout) {
+    throw new Error("The edit took too long. Ask for a smaller change and try again.");
+  }
+  throw lastError;
+}
+
+function chatAboutTripStream({ trip, message, history = [], onDelta }) {
+  if (!trip?.days?.length) {
+    return Promise.reject(new Error("There is no trip to talk about yet"));
+  }
+  if (!message || !String(message).trim()) {
+    return Promise.reject(new Error("The message is empty"));
+  }
+
+  return askLoki({ trip, message: String(message).trim(), history, onDelta });
+}
+
+module.exports = { generateTrip, buildPrompt, chatAboutTrip, chatAboutTripStream };

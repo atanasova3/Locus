@@ -20,7 +20,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import tripStyles from "../styles/tripStyles";
 import { getTripLayoutMetrics } from "../utils/tripLayout";
 import TripCalendar from "../components/calendar";
-import { chatAboutTrip } from "../utils/tripApi";
+import { chatAboutTrip, chatAboutTripStream } from "../utils/tripApi";
 import {
   AudioModule,
   RecordingPresets,
@@ -246,8 +246,12 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   // idle | listening | recording | thinking | speaking
   const [voiceStatus, setVoiceStatus] = useState("idle");
   const [voiceAnswer, setVoiceAnswer] = useState("");
+  const [voiceError, setVoiceError] = useState("");
   const voicePlayer = useAudioPlayer(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  // Bumped whenever voice mode closes, so a speech file that is still being
+  // fetched cannot start playing after the traveler has closed the popup.
+  const voiceRequestRef = useRef(0);
 
   useEffect(() => {
     const subscription = voicePlayer.addListener("playbackStatusUpdate", (status) => {
@@ -260,15 +264,42 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   useEffect(() => () => voicePlayer.pause(), [voicePlayer]);
 
   const speakVoiceAnswer = async (text) => {
+    const requestId = ++voiceRequestRef.current;
+    setVoiceError("");
     setVoiceStatus("speaking");
 
     try {
+      // Recording leaves the phone in a "play and record" session, where sound
+      // goes to the earpiece and is effectively silent. Reset it to playback
+      // before the answer is spoken.
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+        shouldRouteThroughEarpiece: false,
+      }).catch(() => {});
+
       const audioUrl = await fetchSpeechUrl(text);
+      // The popup was closed while the voice was being generated: stay silent.
+      if (voiceRequestRef.current !== requestId) return;
+
       voicePlayer.replace({ uri: audioUrl });
       voicePlayer.play();
-    } catch (err) {
+
+      // A remote MP3 ignores play() until it has buffered, so keep starting it
+      // until it is really running instead of trusting the first call.
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        if (voiceRequestRef.current !== requestId) return;
+        if (voicePlayer.playing || voicePlayer.currentTime > 0) return;
+        voicePlayer.play();
+      }
+
       setVoiceStatus("idle");
-      setVoiceAnswer(`${text} (I could not read it out: ${err.message})`);
+      setVoiceError("I wrote the answer but the phone stayed quiet. Check the volume and try again.");
+    } catch (err) {
+      if (voiceRequestRef.current !== requestId) return;
+      setVoiceStatus("idle");
+      setVoiceError(`I could not read it out: ${err.message}`);
     }
   };
 
@@ -282,6 +313,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
 
     setVoiceAnswer("");
+    setVoiceError("");
     setVoiceStatus("thinking");
 
     const history = chatMessages.slice(-6).map((m) => ({ sender: m.sender, text: m.text }));
@@ -292,9 +324,19 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     ]);
 
     try {
-      const result = await chatAboutTrip({ trip, message: asked, mode: "ask", history });
-      const answer =
-        String(result?.answer || "").trim() || "Sorry, I could not find an answer to that.";
+      let answer = "";
+
+      await chatAboutTripStream({
+        trip,
+        message: asked,
+        history,
+        onDelta: (chunk) => {
+          answer += chunk;
+          setVoiceAnswer(answer);
+        },
+      });
+
+      answer = answer.trim() || "Sorry, I could not find an answer to that.";
 
       setChatMessages((previous) => [
         ...previous,
@@ -376,8 +418,21 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   // Opening Loki in voice mode starts the conversation straight away.
   useEffect(() => {
     if (!voiceMode) {
+      // Leaving voice mode must silence Loki immediately, including a reply
+      // that was still being synthesized when the popup closed.
+      voiceRequestRef.current += 1;
+      try {
+        voicePlayer.pause();
+      } catch (err) {
+        // The player can already be released while the screen unmounts.
+      }
+      if (voiceStatus === "recording") {
+        recorder.stop().catch(() => {});
+        setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      }
       setVoiceStatus("idle");
       setVoiceAnswer("");
+      setVoiceError("");
       return;
     }
 
@@ -537,6 +592,55 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     ]);
     setMessage("");
     setSending(true);
+
+    // A question is answered live: the bubble fills in as Loki writes, so there
+    // is something on screen after about a second instead of a spinner.
+    if (mode === "ask") {
+      const answerId = `${Date.now()}-assistant`;
+      let answer = "";
+      let lastPaint = 0;
+
+      setChatMessages((previous) => [
+        ...previous,
+        { id: answerId, text: "", sender: "assistant" },
+      ]);
+
+      const paint = (force = false) => {
+        const now = Date.now();
+        if (!force && now - lastPaint < 120) return;
+        lastPaint = now;
+        const shown = answer;
+
+        setChatMessages((previous) =>
+          previous.map((m) => (m.id === answerId ? { ...m, text: shown } : m))
+        );
+      };
+
+      try {
+        await chatAboutTripStream({
+          trip,
+          message: text,
+          history,
+          onDelta: (chunk) => {
+            answer += chunk;
+            paint();
+          },
+        });
+
+        if (!answer.trim()) throw new Error("Loki did not answer. Please ask again.");
+        paint(true);
+      } catch (e) {
+        const failure = answer.trim() || `Sorry, I could not do that: ${e.message}`;
+
+        setChatMessages((previous) =>
+          previous.map((m) => (m.id === answerId ? { ...m, text: failure } : m))
+        );
+      } finally {
+        setSending(false);
+      }
+
+      return;
+    }
 
     try {
       const result = await chatAboutTrip({ trip, message: text, mode, history });
@@ -1161,6 +1265,24 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                           ) : null}
                         </View>
                       )}
+
+                      {/* WHAT WENT WRONG WITH THE VOICE */}
+                      {voiceMode && voiceError ? (
+                        <Text
+                          style={[
+                            styles.speakingText,
+                            {
+                              fontSize: speakingTextFontSize * 0.7,
+                              marginTop: 4,
+                              paddingHorizontal: 18,
+                              textAlign: "center",
+                              opacity: 0.85,
+                            },
+                          ]}
+                        >
+                          {voiceError}
+                        </Text>
+                      ) : null}
 
                       {/* CHAT HISTORY */}
                       {!voiceMode && (
