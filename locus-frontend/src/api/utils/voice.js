@@ -2,6 +2,31 @@ import { API_BASE_URL } from "../config/api";
 
 const BASE_URL = API_BASE_URL.replace(/\/+$/, "");
 
+// A voice request that never comes back used to leave the guide spinning on
+// "loading" forever. Give up after a while so the traveler sees an error and
+// can tap again.
+const SPEAK_TIMEOUT_MS = 20000;
+const TRANSCRIBE_TIMEOUT_MS = 30000;
+
+async function postVoice(path, payload, timeoutMs, timeoutMessage) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(`${BASE_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    if (e?.name === "AbortError") throw new Error(timeoutMessage);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Asks the backend to read the text out with ElevenLabs and returns the URL of
  * the generated MP3. The API key stays on the server.
@@ -11,11 +36,12 @@ const BASE_URL = API_BASE_URL.replace(/\/+$/, "");
  * The ElevenLabs key stays on the server.
  */
 export async function transcribeSpeech(audio, mimeType = "audio/m4a") {
-  const res = await fetch(`${BASE_URL}/api/voice/transcribe`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ audio, mimeType }),
-  });
+  const res = await postVoice(
+    "/api/voice/transcribe",
+    { audio, mimeType },
+    TRANSCRIBE_TIMEOUT_MS,
+    "Listening to your question took too long. Tap the microphone and try again."
+  );
 
   const body = await res.json().catch(() => null);
 
@@ -35,11 +61,12 @@ export async function transcribeSpeech(audio, mimeType = "audio/m4a") {
 }
 
 export async function fetchSpeechUrl(text) {
-  const res = await fetch(`${BASE_URL}/api/voice/speak`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+  const res = await postVoice(
+    "/api/voice/speak",
+    { text },
+    SPEAK_TIMEOUT_MS,
+    "Reading this out took too long. Tap the audio button to try again."
+  );
 
   const body = await res.json().catch(() => null);
 

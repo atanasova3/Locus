@@ -251,7 +251,10 @@ function closeContainers(text) {
 // model is configured. Preferred models are retried in turn instead.
 const ATTEMPT_MODELS = (() => {
   const pool = PREFERRED_MODELS.length ? PREFERRED_MODELS : [MODEL].filter(Boolean);
-  return Array.from({ length: ATTEMPTS }, (_, i) => pool[i % pool.length]);
+  // The big models are the first choice, but when they stall the fast chat pool
+  // still answers, and a salvaged day beats "the AI was too slow" every time.
+  const ordered = [...pool, ...CHAT_MODELS.filter((m) => !pool.includes(m))];
+  return Array.from({ length: ATTEMPTS }, (_, i) => ordered[i % ordered.length]);
 })();
 
 function modelForAttempt(attempt) {
