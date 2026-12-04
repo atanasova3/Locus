@@ -1,5 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
+import { API_BASE_URL } from "../config/api";
+
+const BASE_URL = API_BASE_URL.replace(/\/+$/, "");
 
 // Trips are kept per account, so signing in as somebody else never shows them.
 const LEGACY_TRIPS_KEY = "locus.trips";
@@ -12,13 +15,17 @@ const tripsKeyFor = (userId) =>
 const currentKeyFor = (userId) =>
   userId ? `${LEGACY_CURRENT_KEY}.${userId}` : LEGACY_CURRENT_KEY;
 
-async function currentUserId() {
+async function currentSession() {
   try {
     const { data } = await supabase.auth.getSession();
-    return data?.session?.user?.id ?? null;
+    return data?.session ?? null;
   } catch (e) {
     return null;
   }
+}
+
+async function currentUserId() {
+  return (await currentSession())?.user?.id ?? null;
 }
 
 // The trips this device saved before accounts existed have no owner yet, so they
@@ -70,17 +77,92 @@ async function readTrips() {
   }
 }
 
-async function writeTrips(trips) {
+async function writeLocalTrips(trips) {
   const { tripsKey } = await ownerKeys();
   await AsyncStorage.setItem(tripsKey, JSON.stringify(trips));
 }
 
+// Saved on the device at once, and sent to the account a moment later.
+async function writeTrips(trips) {
+  await writeLocalTrips(trips);
+  scheduleUpload();
+}
+
+// ----------------------------------------------------------------
+// SYNC WITH THE ACCOUNT
+// The device keeps its own copy, so trips open instantly and work offline;
+// the account (through the Locus server) holds the copy every device shares.
+// ----------------------------------------------------------------
+
+const SYNC_TIMEOUT_MS = 8000;
+const UPLOAD_DELAY_MS = 1500;
+let uploadTimer = null;
+let syncing = null;
+
+// Sends this device's trips, gets back every trip of the account, and keeps
+// that merged list on the device. Returns null when offline or signed out.
+async function syncWithAccount() {
+  if (syncing) return syncing;
+
+  syncing = (async () => {
+    const session = await currentSession();
+    const token = session?.access_token;
+    if (!token) return null;
+
+    const local = await readTrips();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(`${BASE_URL}/api/trips/saved`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ trips: local }),
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(`server answered ${res.status}`);
+
+      const body = await res.json();
+      if (!Array.isArray(body?.trips)) return null;
+
+      // Only this account's list may be replaced, even if it signed out meanwhile.
+      if ((await currentUserId()) !== session.user.id) return null;
+      await writeLocalTrips(body.trips);
+      return body.trips;
+    } catch (e) {
+      console.log("COULD NOT SYNC TRIPS (kept on this device):", e.message);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+
+  try {
+    return await syncing;
+  } finally {
+    syncing = null;
+  }
+}
+
+function scheduleUpload() {
+  clearTimeout(uploadTimer);
+  uploadTimer = setTimeout(() => {
+    syncWithAccount().catch(() => {});
+  }, UPLOAD_DELAY_MS);
+}
+
+// Every trip of the account: from the account when it can be reached, from
+// this device otherwise.
 export async function getTrips() {
-  return readTrips();
+  const synced = await syncWithAccount();
+  return synced ?? readTrips();
 }
 
 export async function getCurrentTrip() {
-  const trips = await readTrips();
+  const trips = await getTrips();
   if (!trips.length) return null;
 
   const { currentKey } = await ownerKeys();
@@ -113,11 +195,13 @@ export async function finishTrip(id, rating) {
   if (index === -1) return null;
 
   const value = Math.min(5, Math.max(0, Math.round(Number(rating) || 0)));
+  const now = new Date().toISOString();
   trips[index] = {
     ...trips[index],
     status: "finished",
     rating: value,
-    finishedAt: new Date().toISOString(),
+    finishedAt: now,
+    updatedAt: now,
   };
 
   await writeTrips(trips);
@@ -142,7 +226,9 @@ export async function saveTrip(trip) {
 
   const trips = await readTrips();
   const id = trip.id || `trip-${Date.now()}`;
-  const saved = { ...trip, id };
+  const now = new Date().toISOString();
+  // updatedAt decides which copy wins when two devices changed the same trip.
+  const saved = { ...trip, id, createdAt: trip.createdAt || now, updatedAt: now };
   const index = trips.findIndex((t) => t.id === id);
 
   if (index === -1) {

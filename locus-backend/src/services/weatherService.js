@@ -57,19 +57,35 @@ async function getJson(url) {
   }
 }
 
-function coordsFromTrip(trip) {
-  for (const day of Array.isArray(trip?.days) ? trip.days : []) {
-    for (const item of Array.isArray(day?.items) ? day.items : []) {
-      const lat = Number(item?.lat);
-      const lng = Number(item?.lng);
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
 
-      if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) {
-        return { lat, lng };
-      }
-    }
-  }
+// Where the traveler actually is. The first item of the trip is usually waking
+// up at home, so taking it gave the weather of the home town; instead use the
+// day the traveler is on (or the days at the destination) and the median of
+// its stops, which ignores the airport and the odd far-away item.
+function coordsFromTrip(trip, todayIndex = 0) {
+  const days = Array.isArray(trip?.days) ? trip.days : [];
+  const atDestination = days.length > 2 ? days.slice(1, -1) : days;
+  const today = todayIndex >= 1 ? days[todayIndex - 1] : null;
+  const chosen = today && atDestination.includes(today) ? [today] : atDestination;
 
-  return null;
+  const points = chosen
+    .flatMap((day) => (Array.isArray(day?.items) ? day.items : []))
+    .map((item) => ({ lat: Number(item?.lat), lng: Number(item?.lng) }))
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && (p.lat || p.lng));
+
+  if (!points.length) return null;
+
+  const town = chosen.map((day) => day?.town).find((t) => typeof t === "string" && t.trim());
+  return {
+    lat: Number(median(points.map((p) => p.lat)).toFixed(3)),
+    lng: Number(median(points.map((p) => p.lng)).toFixed(3)),
+    label: town ? `${town.trim()}${trip?.destination ? `, ${trip.destination}` : ""}` : "",
+  };
 }
 
 async function locate(destination) {
@@ -91,7 +107,12 @@ function formatForecast(data, label) {
   const daily = data?.daily;
   const lines = [];
 
-  lines.push(`LIVE WEATHER for ${label}. Today is ${new Date().toISOString().slice(0, 10)}.`);
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const weekday = (iso) =>
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+
+  lines.push(`LIVE WEATHER for ${label}. Today is ${weekday(today)} ${today}.`);
 
   if (current) {
     lines.push(
@@ -105,8 +126,10 @@ function formatForecast(data, label) {
 
   if (Array.isArray(daily?.time)) {
     daily.time.slice(0, 7).forEach((date, i) => {
+      // Each date carries its weekday, so "tomorrow" is never matched to the wrong day.
+      const tag = date === today ? " (today)" : date === tomorrow ? " (tomorrow)" : "";
       lines.push(
-        `${date}: ${Math.round(daily.temperature_2m_min[i])}-${Math.round(
+        `${weekday(date)} ${date}${tag}: ${Math.round(daily.temperature_2m_min[i])}-${Math.round(
           daily.temperature_2m_max[i]
         )}°C, ${describeCode(daily.weather_code[i])}, ${Math.round(
           daily.precipitation_probability_max?.[i] ?? 0
@@ -127,17 +150,18 @@ function formatForecast(data, label) {
  * weather service is unreachable. Never throws: an answer without weather is
  * still better than no answer.
  */
-async function weatherForTrip(trip) {
+async function weatherForTrip(trip, todayIndex = 0) {
   const label = String(trip?.destination || trip?.title || "").trim();
   if (!label) return "";
 
-  const key = label.toLowerCase();
+  const coords = coordsFromTrip(trip, todayIndex) || (await locate(label));
+  if (!coords) return "";
+
+  // Cached per place, so a day trip to another town gets its own forecast.
+  const key = `${coords.lat},${coords.lng}`;
   const cached = cache.get(key);
 
   if (cached && Date.now() - cached.at < TTL_MS) return cached.text;
-
-  const coords = coordsFromTrip(trip) || (await locate(label));
-  if (!coords) return "";
 
   const data = await getJson(
     `${FORECAST_URL}?latitude=${coords.lat}&longitude=${coords.lng}` +

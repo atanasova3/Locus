@@ -33,10 +33,13 @@ import {
 } from "../utils/tripStore";
 import useLiveLocation from "../utils/useLiveLocation";
 import { fetchSpeechUrl } from "../utils/voice";
+import { narrateGuide } from "../utils/guideApi";
+import { speakWithDevice, stopDeviceVoice } from "../utils/deviceVoice";
 import {
   bearingDegrees,
   buildNarration,
   buildStaticMapUrl,
+  compassLabel,
   distanceMeters,
   flattenTripStops,
   formatDistance,
@@ -55,6 +58,21 @@ const NEAR_REARM_METERS = 280;
 // Where the traveler is decides where the plan picks up: standing at a later
 // stop skips whatever came before it (the airport, the hotel, breakfast...).
 const SYNC_METERS = 350;
+
+// Stories about places along the way: looked for every NEARBY_CHECK_MS or
+// NEARBY_MOVE_M walked, and told at most once per NEARBY_QUIET_MS of silence.
+const NEARBY_CHECK_MS = 25000;
+const NEARBY_MOVE_M = 40;
+const NEARBY_QUIET_MS = 120000;
+
+// When ElevenLabs answers with one of these, the device voice takes over for
+// the rest of the walk instead of trying (and failing) every time.
+const DEVICE_VOICE_CODES = [
+  "ELEVENLABS_QUOTA",
+  "ELEVENLABS_PLAN",
+  "ELEVENLABS_NO_KEY",
+  "ELEVENLABS_AUTH",
+];
 
 // The map pill cycles through these: the whole plan, then the two views that
 // follow the traveler and keep them in the middle of the picture.
@@ -154,6 +172,16 @@ export default function NavigationPopup({
     }
   }, [visible]);
 
+  useEffect(() => {
+    if (!visible) return;
+    toldPlaces.current = [];
+    lastTalkAt.current = 0;
+    lastNearbyCheck.current = { at: 0, point: null };
+    walkHeading.current = null;
+    lastHeadingPoint.current = null;
+    setSpokenText("");
+  }, [visible, trip?.id]);
+
   // LIVE POSITION, ONLY ONCE THE TRIP HAS STARTED
   const { coords, error: locationError } = useLiveLocation(started);
 
@@ -173,18 +201,34 @@ export default function NavigationPopup({
   });
 
   // ==================================================
-  // SPOKEN GUIDE (AUDIO MODE)
+  // SPOKEN GUIDE (AUDIO MODE): A TOUR GUIDE WALKING WITH YOU
   // ==================================================
 
   const [guideMode, setGuideMode] = useState("read");
   // idle | loading | speaking
   const [voiceState, setVoiceState] = useState("idle");
   const [voiceError, setVoiceError] = useState("");
+  // What the guide said last: shown on screen while audio mode is on.
+  const [spokenText, setSpokenText] = useState("");
 
   const voicePlayer = useAudioPlayer(null);
   const spokenStop = useRef(null);
   const announcedZones = useRef(new Map());
   const voiceRequest = useRef(0);
+  // ElevenLabs could not speak (e.g. no characters left): use the device voice.
+  const deviceVoiceOnly = useRef(false);
+  // Wikipedia places already talked about, so nothing is told twice.
+  const toldPlaces = useRef([]);
+  const lastTalkAt = useRef(0);
+  const lastNearbyCheck = useRef({ at: 0, point: null });
+  // The direction the traveler walks, for "on your left / right".
+  const walkHeading = useRef(null);
+  const lastHeadingPoint = useRef(null);
+  // Async answers check the latest state, not the one they started with.
+  const voiceStateRef = useRef(voiceState);
+  voiceStateRef.current = voiceState;
+  const guideModeRef = useRef(guideMode);
+  guideModeRef.current = guideMode;
 
   // Play even when the phone is on silent.
   useEffect(() => {
@@ -199,21 +243,51 @@ export default function NavigationPopup({
     return () => subscription.remove();
   }, [voicePlayer]);
 
-  // A newer request wins: older answers are dropped instead of talking over it.
-  const readInstructionAloud = async (text) => {
+  // ElevenLabs first; the device's own voice when it cannot.
+  const say = async (text, request) => {
+    if (!deviceVoiceOnly.current) {
+      try {
+        const audioUrl = await fetchSpeechUrl(text);
+        if (voiceRequest.current !== request) return;
+        voicePlayer.replace({ uri: audioUrl });
+        voicePlayer.play();
+        setVoiceState("speaking");
+        return;
+      } catch (err) {
+        if (voiceRequest.current !== request) return;
+        if (DEVICE_VOICE_CODES.includes(err.code)) deviceVoiceOnly.current = true;
+      }
+    }
+
+    setVoiceState("speaking");
+    await speakWithDevice(text).catch(() => {});
+    if (voiceRequest.current === request) setVoiceState("idle");
+  };
+
+  // A newer request wins: older ones are dropped instead of talking over it.
+  // makeText may be the text or an async function that finds it.
+  const talk = async (makeText) => {
     const request = voiceRequest.current + 1;
     voiceRequest.current = request;
-
+    try {
+      voicePlayer.pause();
+    } catch (err) {
+      // Nothing was playing yet.
+    }
+    stopDeviceVoice();
     setVoiceError("");
     setVoiceState("loading");
 
     try {
-      const audioUrl = await fetchSpeechUrl(text);
+      const text = typeof makeText === "function" ? await makeText() : makeText;
       if (voiceRequest.current !== request) return;
-
-      voicePlayer.replace({ uri: audioUrl });
-      voicePlayer.play();
-      setVoiceState("speaking");
+      if (!text) {
+        setVoiceState("idle");
+        return;
+      }
+      setSpokenText(text);
+      lastTalkAt.current = Date.now();
+      await say(text, request);
     } catch (err) {
       if (voiceRequest.current !== request) return;
       setVoiceState("idle");
@@ -223,9 +297,45 @@ export default function NavigationPopup({
 
   const stopVoice = () => {
     voiceRequest.current += 1;
-    voicePlayer.pause();
+    try {
+      voicePlayer.pause();
+    } catch (err) {
+      // Nothing was playing.
+    }
+    stopDeviceVoice();
     setVoiceState("idle");
   };
+
+  // WHAT THE GUIDE SAYS (the plain instruction is the fallback whenever the
+  // guide service cannot be reached, so audio mode never goes silent).
+  const legText = async () => {
+    if (!currentStop) return instruction;
+    const result = await narrateGuide({
+      event: "leg",
+      trip,
+      stop: currentStop,
+      distance,
+      direction: compassLabel(bearing),
+    }).catch(() => null);
+    return result?.text || instruction;
+  };
+
+  const arrivalText = async () => {
+    if (!currentStop) return instruction;
+    const result = await narrateGuide({
+      event: "arrived",
+      trip,
+      stop: currentStop,
+      nextStop,
+    }).catch(() => null);
+    if (result?.placeId) toldPlaces.current.push(result.placeId);
+    return result?.text || instruction;
+  };
+
+  const nearText = () =>
+    currentStop
+      ? `Almost there. ${currentStop.title} is about ${formatDistance(distance)} ahead.`
+      : instruction;
 
   const handleModeChange = (next) => {
     if (next === "read") {
@@ -234,9 +344,10 @@ export default function NavigationPopup({
       return;
     }
 
-    // Tapping Audio mode again replays it, which also retries after an error.
+    // Tapping Audio mode again repeats what fits right now (stories are
+    // cached, so this costs nothing), which also retries after an error.
     if (guideMode === "audio") {
-      readInstructionAloud(instruction);
+      talk(isArrived(distance) ? arrivalText : legText);
       return;
     }
 
@@ -245,9 +356,9 @@ export default function NavigationPopup({
   };
 
   // WHEN AUDIO MODE TALKS, BY ITSELF:
-  // - as soon as it is switched on, and every time the plan moves on,
-  // - once the next stop comes within NEAR_METERS while walking,
-  // - once on arrival at the stop.
+  // - as soon as it is switched on, and every time the plan moves on (where to next),
+  // - once the next stop comes within NEAR_METERS while walking ("almost there"),
+  // - once on arrival at the stop (the story of the place).
   useEffect(() => {
     if (guideMode !== "audio") {
       spokenStop.current = null;
@@ -269,7 +380,7 @@ export default function NavigationPopup({
       spokenStop.current = key;
       // Whatever this stop already is for the traveler, do not repeat it at once.
       if (zone) announcedZones.current.set(stopIndex, new Set([zone]));
-      readInstructionAloud(instruction);
+      talk(zone === "arrived" ? arrivalText : legText);
       return;
     }
 
@@ -287,17 +398,79 @@ export default function NavigationPopup({
     told.add(zone);
     announcedZones.current.set(stopIndex, told);
 
-    readInstructionAloud(instruction);
-  }, [guideMode, started, stopIndex, currentStop?.title, distance, instruction]);
+    talk(zone === "arrived" ? arrivalText : nearText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideMode, started, stopIndex, currentStop?.title, distance]);
 
-  useEffect(() => () => voicePlayer.pause(), [voicePlayer]);
+  // The walking direction, from positions at least ~8 m apart (GPS jitter
+  // below that would make left and right flip).
+  useEffect(() => {
+    if (!coords) return;
+    const last = lastHeadingPoint.current;
+    if (!last) {
+      lastHeadingPoint.current = coords;
+      return;
+    }
+    if (distanceMeters(last, coords) >= 8) {
+      walkHeading.current = bearingDegrees(last, coords);
+      lastHeadingPoint.current = coords;
+    }
+  }, [coords]);
+
+  // PLACES ALONG THE WAY: while walking between stops, the guide points out a
+  // notable place close by. Only checked now and then, only after a quiet
+  // spell, and the server answers "nothing" without any AI cost when there is
+  // nothing worth telling.
+  useEffect(() => {
+    if (guideMode !== "audio" || !started || !coords || voiceState !== "idle") return;
+    // Close to the stop, the stop itself is what matters.
+    if (Number.isFinite(distance) && distance <= NEAR_METERS) return;
+
+    const now = Date.now();
+    if (now - lastTalkAt.current < NEARBY_QUIET_MS) return;
+    const last = lastNearbyCheck.current;
+    if (now - last.at < NEARBY_CHECK_MS) return;
+    if (last.point && distanceMeters(last.point, coords) < NEARBY_MOVE_M) return;
+    lastNearbyCheck.current = { at: now, point: { lat: coords.lat, lng: coords.lng } };
+
+    narrateGuide({
+      event: "nearby",
+      trip,
+      stop: currentStop,
+      position: { lat: coords.lat, lng: coords.lng },
+      heading: walkHeading.current,
+      told: toldPlaces.current,
+    })
+      .then((result) => {
+        if (!result?.text) return;
+        // Something else started talking, or audio mode was switched off.
+        if (guideModeRef.current !== "audio" || voiceStateRef.current !== "idle") return;
+        if (result.placeId) toldPlaces.current.push(result.placeId);
+        talk(result.text);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideMode, started, coords, voiceState, distance]);
+
+  useEffect(
+    () => () => {
+      try {
+        voicePlayer.pause();
+      } catch (err) {
+        // Already released.
+      }
+      stopDeviceVoice();
+    },
+    [voicePlayer]
+  );
 
   // ARRIVED AT THE CURRENT STOP: THE PLAN MOVES ON BY ITSELF
   useEffect(() => {
     if (!started || !currentStop || !isArrived(distance)) return undefined;
     if (stopIndex >= stops.length - 1) return undefined;
-    // In audio mode the arrival is read out first, then the plan moves on.
-    if (guideMode === "audio" && voiceState === "speaking") return undefined;
+    // In audio mode the story of the place is told first (also while it is
+    // still being written), then the plan moves on.
+    if (guideMode === "audio" && voiceState !== "idle") return undefined;
 
     const timer = setTimeout(
       () => setStopIndex((index) => Math.min(index + 1, stops.length - 1)),
@@ -581,7 +754,7 @@ export default function NavigationPopup({
           nextStop={
             nextStop ? nextStop.title : currentStop ? "End of the plan" : "No stops yet"
           }
-          instruction={instruction}
+          instruction={guideMode === "audio" && spokenText ? spokenText : instruction}
           onAdvanceStop={advanceStop}
           onModeChange={handleModeChange}
           speaking={voiceState === "speaking"}

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   View,
   Text,
+  ScrollView,
   Image,
   Pressable,
   useWindowDimensions,
@@ -148,17 +149,29 @@ export default function NavigationOverlay({
 
           </View>
 
-          {/* INSTRUCTION TEXT */}
-          <Text
-            numberOfLines={mode === "audio" && voiceError ? 4 : 6}
-            adjustsFontSizeToFit
-            style={[
-              styles.instructionText,
-              { fontSize: instructionTextSize },
-            ]}
-          >
-            {instruction}
-          </Text>
+          {/* INSTRUCTION TEXT: in audio mode the guide's stories are longer, so
+              they scroll inside the same space instead of being cut off */}
+          {mode === "audio" ? (
+            <ScrollView
+              style={{ maxHeight: instructionTextSize * 1.4 * (voiceError ? 4 : 6) }}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={[styles.instructionText, { fontSize: instructionTextSize }]}>
+                {instruction}
+              </Text>
+            </ScrollView>
+          ) : (
+            <Text
+              numberOfLines={6}
+              adjustsFontSizeToFit
+              style={[
+                styles.instructionText,
+                { fontSize: instructionTextSize },
+              ]}
+            >
+              {instruction}
+            </Text>
+          )}
 
           {/* WHY THE AUDIO MODE STAYED SILENT */}
           {mode === "audio" && voiceError ? (

@@ -29,7 +29,12 @@ import {
   useAudioRecorder,
 } from "expo-audio";
 import { fetchSpeechUrl, transcribeSpeech } from "../utils/voice";
-import { listenInBrowser, readRecordedAudio } from "../utils/listen";
+import {
+  browserCanRecord,
+  listenInBrowser,
+  readRecordedAudio,
+  recordUntilSilence,
+} from "../utils/listen";
 import { getCurrentTrip, saveTrip } from "../utils/tripStore";
 import DayWeatherPopup from "../components/DayWeatherPopup";
 import DayTipsPopup from "../components/DayTipsPopup";
@@ -252,6 +257,8 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   // Bumped whenever voice mode closes, so a speech file that is still being
   // fetched cannot start playing after the traveler has closed the popup.
   const voiceRequestRef = useRef(0);
+  // Ends the web recording early when the traveler taps the mic again.
+  const stopWebRecordingRef = useRef(null);
 
   useEffect(() => {
     const subscription = voicePlayer.addListener("playbackStatusUpdate", (status) => {
@@ -330,6 +337,8 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
         trip,
         message: asked,
         history,
+        // Spoken answers are shorter and phrased the way a person talks.
+        voice: true,
         onDelta: (chunk) => {
           answer += chunk;
           setVoiceAnswer(answer);
@@ -353,16 +362,27 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
 
   // WEB: one tap listens and asks. PHONE: tap to record, tap again to send.
   const startVoiceTurn = async () => {
-    if (voiceStatus === "listening" || voiceStatus === "thinking") return;
+    // A second tap while listening sends what was said straight away.
+    if (voiceStatus === "listening") {
+      stopWebRecordingRef.current?.();
+      return;
+    }
+    if (voiceStatus === "thinking") return;
 
     if (Platform.OS === "web") {
       setVoiceAnswer("");
+      setVoiceError("");
+      setVoicePlayerIdle();
       setVoiceStatus("listening");
+      const turn = voiceRequestRef.current;
 
       try {
-        const question = await listenInBrowser();
+        const question = await listenOnWeb();
+        // The popup was closed while listening: drop the question.
+        if (voiceRequestRef.current !== turn) return;
         await askByVoice(question);
       } catch (err) {
+        if (voiceRequestRef.current !== turn) return;
         setVoiceStatus("idle");
         setVoiceAnswer(err.message);
       }
@@ -404,9 +424,50 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
   };
 
+  // WEB: record until the traveler stops talking and let the server transcribe
+  // it (it recognises Bulgarian and English on its own). The browser's built-in
+  // recognition only understands the browser's language, so it is kept as the
+  // fallback for when recording or the server's speech-to-text is unavailable.
+  const listenOnWeb = async () => {
+    if (!browserCanRecord()) return listenInBrowser();
+
+    const recording = recordUntilSilence();
+    stopWebRecordingRef.current = recording.stop;
+    let recorded;
+    try {
+      recorded = await recording.promise;
+    } finally {
+      stopWebRecordingRef.current = null;
+    }
+
+    setVoiceStatus("thinking");
+    try {
+      return await transcribeSpeech(recorded.audio, recorded.mimeType);
+    } catch (err) {
+      const serverCannotListen = [
+        "ELEVENLABS_NO_KEY",
+        "ELEVENLABS_STT_PERMISSION",
+        "ELEVENLABS_STT_PLAN",
+      ].includes(err.code);
+      if (!serverCannotListen) throw err;
+      setVoiceStatus("listening");
+      return listenInBrowser();
+    }
+  };
+
+  // Stops an answer that is still being read out when a new question starts.
+  const setVoicePlayerIdle = () => {
+    voiceRequestRef.current += 1;
+    try {
+      voicePlayer.pause();
+    } catch (err) {
+      // The player may not have a source yet.
+    }
+  };
+
   const voiceLabel =
     voiceStatus === "listening"
-      ? "Listening…"
+      ? "Listening… tap the mic when you are done"
       : voiceStatus === "recording"
         ? "Recording — tap the mic again when you are done"
         : voiceStatus === "thinking"
@@ -426,6 +487,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
       } catch (err) {
         // The player can already be released while the screen unmounts.
       }
+      stopWebRecordingRef.current?.();
       if (voiceStatus === "recording") {
         recorder.stop().catch(() => {});
         setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});

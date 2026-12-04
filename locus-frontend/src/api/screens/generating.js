@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
+  Pressable,
   View,
   Text,
   Image,
@@ -21,6 +21,10 @@ export default function GeneratingTrip() {
   const layout = getGeneratingLayoutMetrics(width, height);
   const navigation = useNavigation();
   const { params } = useRoute();
+  // Set when the plan could not be made; the screen then offers a retry
+  // instead of dropping the traveler back to the form.
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   const dots = useRef([
     new Animated.Value(0.3),
@@ -65,9 +69,12 @@ export default function GeneratingTrip() {
       try {
         console.log("SENDING TO AI:", params?.answers);
         const trip = await generateTrip(params?.answers || {});
+        if (!trip || !Array.isArray(trip.days) || !trip.days.length) {
+          throw new Error("The plan came back empty.");
+        }
         console.log("TRIP RECEIVED:", trip?.title);
 
-        // SAVE THE NEW TRIP 
+        // SAVE THE NEW TRIP
         const savedTrip = await saveTrip({
           ...trip,
           answers: params?.answers || {},
@@ -78,22 +85,20 @@ export default function GeneratingTrip() {
           navigation.replace("StartTrip", { trip: savedTrip });
         }
       } catch (e) {
-        console.log("GENERATION FAILED:", e.message);
-        if (!cancelled) {
-          // Never leave the traveler with a silent jump back to the form.
-          Alert.alert(
-            "Could not plan your trip",
-            `${e.message}\n\nCheck that the Locus backend is running and reachable from this phone.`
-          );
-          navigation.goBack();
-        }
+        console.log("GENERATION FAILED:", e?.message);
+        if (!cancelled) setError(friendlyError(e));
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setError("");
+    setAttempt((n) => n + 1);
+  };
 
   return (
     <View style={generatingStyles.screen}>
@@ -146,11 +151,35 @@ export default function GeneratingTrip() {
               },
             ]}
           >
-            Generating offline maps and offline
-            {"\n"}itineraries
+            {error
+              ? "We could not plan your trip"
+              : "Generating offline maps and offline\nitineraries"}
           </Text>
 
-          {/* ANIMATED DOTS */}
+          {error ? (
+            <View style={generatingStyles.errorBox}>
+              <Text style={generatingStyles.errorText}>{error}</Text>
+              <Pressable
+                onPress={retry}
+                style={({ pressed }) => [
+                  generatingStyles.retryButton,
+                  pressed && generatingStyles.pressed,
+                ]}
+              >
+                <Text style={generatingStyles.retryText}>Try again</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => navigation.goBack()}
+                style={({ pressed }) => [
+                  generatingStyles.backButton,
+                  pressed && generatingStyles.pressed,
+                ]}
+              >
+                <Text style={generatingStyles.backText}>Back</Text>
+              </Pressable>
+            </View>
+          ) : (
+            // ANIMATED DOTS
           <View
             style={[
               generatingStyles.dots,
@@ -174,8 +203,17 @@ export default function GeneratingTrip() {
               />
             ))}
           </View>
+          )}
         </View>
       </LinearGradient>
     </View>
   );
+}
+
+function friendlyError(e) {
+  const message = String(e?.message || "");
+  if (/network request failed|failed to fetch|load failed|networkerror/i.test(message)) {
+    return "The Locus server could not be reached. Check that the backend is running, then try again.";
+  }
+  return message || "Something went wrong while planning the trip.";
 }

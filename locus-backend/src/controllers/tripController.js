@@ -14,10 +14,9 @@ exports.generate = async (req, res) => {
 }
 };
 
-// Streams the answer as plain text while the model writes it, so the chat can
-// show words after about a second instead of waiting for the whole answer.
+// faster answears 
 exports.chatStream = async (req, res) => {
-  const { trip, message, history } = req.body || {};
+  const { trip, message, history, voice, now } = req.body || {};
   let started = false;
 
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
@@ -29,6 +28,8 @@ exports.chatStream = async (req, res) => {
       trip,
       message,
       history,
+      voice: voice === true,
+      now: typeof now === "string" ? now : "",
       onDelta: (text) => {
         if (!text) return;
         started = true;
@@ -55,8 +56,14 @@ exports.chatStream = async (req, res) => {
 
 exports.chat = async (req, res) => {
   try {
-    const { trip, message, mode, history } = req.body || {};
-    const result = await chatAboutTrip({ trip, message, mode, history });
+    const { trip, message, mode, history, now } = req.body || {};
+    const result = await chatAboutTrip({
+      trip,
+      message,
+      mode,
+      history,
+      now: typeof now === "string" ? now : "",
+    });
     res.json(result);
   } catch (err) {
     console.error("TRIP CHAT ERROR:", err);

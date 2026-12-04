@@ -10,7 +10,9 @@ const ELEVENLABS_URL = "https://api.elevenlabs.io/v1/text-to-speech";
 // Library voices (Rachel and most of the old defaults) answer 402 on free plans.
 const DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const MAX_TEXT = 1200;
-const CACHE_TTL_MS = 60 * 60 * 1000;
+// A week, so a rehearsal and the real presentation reuse the same audio
+// instead of spending ElevenLabs characters twice.
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const AUDIO_DIR = path.join(os.tmpdir(), "locus-voice");
 
@@ -109,6 +111,15 @@ async function synthesize(text) {
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
+
+    // The month's characters are used up: the app then reads with the
+    // device's own voice instead.
+    if (/quota_exceeded|exceeds your quota|credits? (remaining|left)|insufficient/i.test(detail)) {
+      const error = new Error("The ElevenLabs characters for this month are used up.");
+      error.status = 402;
+      error.code = "ELEVENLABS_QUOTA";
+      throw error;
+    }
 
     if (response.status === 401 || response.status === 403) {
       const error = new Error(
