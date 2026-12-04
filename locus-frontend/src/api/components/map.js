@@ -65,6 +65,36 @@ const NEARBY_CHECK_MS = 25000;
 const NEARBY_MOVE_M = 40;
 const NEARBY_QUIET_MS = 120000;
 
+// DEMO WALK: a pretend position that walks the plan by itself, so the guide
+// can be shown indoors (to a jury, in class) with no real movement. It walks
+// about five times faster than a person, stands still while the guide talks,
+// and stories along the way come more often so nobody waits for minutes.
+const DEMO_SPEED_MPS = 6;
+const DEMO_TICK_MS = 400;
+const DEMO_START_BEFORE_M = 350;
+// A stop further away than this is reached "by transport": the walk jumps to
+// a short distance before it instead of crossing the city on foot.
+const DEMO_JUMP_M = 1500;
+const DEMO_NEARBY_CHECK_MS = 6000;
+const DEMO_NEARBY_MOVE_M = 25;
+const DEMO_NEARBY_QUIET_MS = 20000;
+
+// The point `meters` before `target`, coming from `from` (or from the
+// south-west when there is nothing to come from).
+function pointBefore(target, from, meters) {
+  const d = from ? distanceMeters(from, target) : 0;
+  if (!from || !Number.isFinite(d) || d < 1) {
+    const offset = meters / 111000 / Math.SQRT2;
+    return { lat: target.lat - offset, lng: target.lng - offset, accuracy: 5 };
+  }
+  const f = Math.min(1, meters / d);
+  return {
+    lat: target.lat + (from.lat - target.lat) * f,
+    lng: target.lng + (from.lng - target.lng) * f,
+    accuracy: 5,
+  };
+}
+
 // When ElevenLabs answers with one of these, the device voice takes over for
 // the rest of the walk instead of trying (and failing) every time.
 const DEVICE_VOICE_CODES = [
@@ -169,6 +199,8 @@ export default function NavigationPopup({
       setMapMode("plan");
       choseView.current = false;
       setReviewVisible(false);
+      setDemoWalk(false);
+      setDemoCoords(null);
     }
   }, [visible]);
 
@@ -182,8 +214,12 @@ export default function NavigationPopup({
     setSpokenText("");
   }, [visible, trip?.id]);
 
-  // LIVE POSITION, ONLY ONCE THE TRIP HAS STARTED
-  const { coords, error: locationError } = useLiveLocation(started);
+  // LIVE POSITION, ONLY ONCE THE TRIP HAS STARTED (the demo walk replaces it)
+  const [demoWalk, setDemoWalk] = useState(false);
+  const [demoCoords, setDemoCoords] = useState(null);
+  const { coords: liveCoords, error: liveError } = useLiveLocation(started && !demoWalk);
+  const coords = demoWalk ? demoCoords : liveCoords;
+  const locationError = demoWalk ? "" : liveError;
 
   const currentStop = stops[stopIndex] ?? null;
   const nextStop = stops[stopIndex + 1] ?? null;
@@ -427,10 +463,13 @@ export default function NavigationPopup({
     if (Number.isFinite(distance) && distance <= NEAR_METERS) return;
 
     const now = Date.now();
-    if (now - lastTalkAt.current < NEARBY_QUIET_MS) return;
+    const quietMs = demoWalk ? DEMO_NEARBY_QUIET_MS : NEARBY_QUIET_MS;
+    const checkMs = demoWalk ? DEMO_NEARBY_CHECK_MS : NEARBY_CHECK_MS;
+    const moveM = demoWalk ? DEMO_NEARBY_MOVE_M : NEARBY_MOVE_M;
+    if (now - lastTalkAt.current < quietMs) return;
     const last = lastNearbyCheck.current;
-    if (now - last.at < NEARBY_CHECK_MS) return;
-    if (last.point && distanceMeters(last.point, coords) < NEARBY_MOVE_M) return;
+    if (now - last.at < checkMs) return;
+    if (last.point && distanceMeters(last.point, coords) < moveM) return;
     lastNearbyCheck.current = { at: now, point: { lat: coords.lat, lng: coords.lng } };
 
     narrateGuide({
@@ -450,7 +489,7 @@ export default function NavigationPopup({
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guideMode, started, coords, voiceState, distance]);
+  }, [guideMode, started, coords, voiceState, distance, demoWalk]);
 
   useEffect(
     () => () => {
@@ -500,6 +539,54 @@ export default function NavigationPopup({
 
     setStopIndex(closest.index);
   }, [started, coords, stops, stopIndex, currentStop]);
+
+  // THE DEMO WALK: every tick the pretend traveler takes a step toward the
+  // stop the plan is guiding to; at the stop it waits until the plan moves on.
+  const demoTarget = useRef(null);
+  demoTarget.current = currentStop;
+
+  useEffect(() => {
+    if (!demoWalk || !started) return undefined;
+
+    const timer = setInterval(() => {
+      // Stand still while the guide talks, like a visitor stopping to listen.
+      if (guideModeRef.current === "audio" && voiceStateRef.current !== "idle") return;
+      const target = demoTarget.current;
+      if (!target) return;
+
+      setDemoCoords((from) => {
+        if (!from) return pointBefore(target, null, DEMO_START_BEFORE_M);
+        const d = distanceMeters(from, target);
+        if (!Number.isFinite(d) || d < 8) return from;
+        if (d > DEMO_JUMP_M) return pointBefore(target, from, DEMO_START_BEFORE_M);
+        const step = Math.min(d - 5, (DEMO_SPEED_MPS * DEMO_TICK_MS) / 1000);
+        const f = step / d;
+        return {
+          lat: from.lat + (target.lat - from.lat) * f,
+          lng: from.lng + (target.lng - from.lng) * f,
+          accuracy: 5,
+        };
+      });
+    }, DEMO_TICK_MS);
+
+    return () => clearInterval(timer);
+  }, [demoWalk, started]);
+
+  const toggleDemoWalk = () => {
+    if (demoWalk) {
+      setDemoWalk(false);
+      setDemoCoords(null);
+      return;
+    }
+    if (!currentStop) return;
+    // Start a short walk before the current stop, on the way from the last one.
+    setDemoCoords(pointBefore(currentStop, stops[stopIndex - 1] ?? null, DEMO_START_BEFORE_M));
+    lastTalkAt.current = 0;
+    lastNearbyCheck.current = { at: 0, point: null };
+    walkHeading.current = null;
+    lastHeadingPoint.current = null;
+    setDemoWalk(true);
+  };
 
   const advanceStop = () => {
     setStopIndex((index) => (stops.length ? Math.min(index + 1, stops.length - 1) : 0));
@@ -789,6 +876,24 @@ export default function NavigationPopup({
               style={[styles.mapToggleText, following && styles.mapToggleTextActive]}
             >
               {mapModeInfo.label}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* DEMO WALK: SHOWS THE GUIDE WITHOUT MOVING (PRESENTATIONS) */}
+
+        {started && trip && stops.length ? (
+          <Pressable
+            onPress={toggleDemoWalk}
+            style={[styles.mapToggle, styles.demoToggle, demoWalk && styles.mapToggleActive]}
+          >
+            <Ionicons
+              name={demoWalk ? "pause" : "walk-outline"}
+              size={13}
+              color={demoWalk ? "#F5F1D1" : "#405D38"}
+            />
+            <Text style={[styles.mapToggleText, demoWalk && styles.mapToggleTextActive]}>
+              {demoWalk ? "Stop demo" : "Demo walk"}
             </Text>
           </Pressable>
         ) : null}

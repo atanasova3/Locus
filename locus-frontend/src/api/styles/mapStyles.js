@@ -59,6 +59,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(245, 241, 209, 0.92)",
   },
+  demoToggle: {
+    bottom: 88,
+  },
   mapToggleActive: {
     backgroundColor: "rgba(64, 93, 56, 0.9)",
   },
