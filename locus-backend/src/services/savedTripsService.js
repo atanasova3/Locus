@@ -1,12 +1,6 @@
 const { supabaseAdminClient } = require("../config/supabase");
 
-// ==================================================
-// TRIPS SAVED TO THE ACCOUNT
-// Each account's trips live in one private JSON file in Supabase Storage, so
-// the phone and the computer see the same trips. Only this server (with the
-// secret key) can read the bucket, and it only hands out the file of the
-// account whose session token came with the request.
-// ==================================================
+// Account trips
 
 const BUCKET = "user-trips";
 let bucketReady = null;
@@ -39,7 +33,6 @@ async function ensureBucket() {
   return bucketReady;
 }
 
-// The account behind a Supabase session token, or an error for a bad token.
 async function userFromToken(token) {
   if (!token) throw storageError("Sign in to sync your trips.", 401);
   const { data, error } = await client().auth.getUser(token);
@@ -55,7 +48,6 @@ async function readTrips(userId) {
   await ensureBucket();
   const { data, error } = await client().storage.from(BUCKET).download(fileFor(userId));
   if (error) {
-    // No file yet: this account has not saved a trip anywhere.
     if (/not.?found|does not exist|404/i.test(`${error.message} ${error.statusCode || ""} ${error.status || ""}`)) {
       return [];
     }
@@ -74,8 +66,6 @@ function stamp(trip) {
   return Number.isFinite(t) ? t : 0;
 }
 
-// Every trip from both sides; when both have the same trip, the one changed
-// last wins. Nothing is ever dropped, so two devices cannot erase each other.
 function mergeTrips(a, b) {
   const byId = new Map();
   [...a, ...b].forEach((trip) => {
@@ -103,7 +93,6 @@ async function getSavedTrips(token) {
   return readTrips(user.id);
 }
 
-// Merges the device's trips into the account and returns the full list.
 async function syncSavedTrips(token, trips) {
   const user = await userFromToken(token);
   const incoming = Array.isArray(trips) ? trips : [];

@@ -14,7 +14,7 @@ exports.generate = async (req, res) => {
 }
 };
 
-// faster answears 
+// Streamed chat
 exports.chatStream = async (req, res) => {
   const { trip, message, history, voice, now } = req.body || {};
   let started = false;
@@ -42,7 +42,6 @@ exports.chatStream = async (req, res) => {
     console.error("TRIP CHAT STREAM ERROR:", err.message);
 
     if (started) {
-      // Part of the answer is already on the screen; end it there.
       res.end();
       return;
     }

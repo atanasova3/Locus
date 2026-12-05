@@ -35,7 +35,7 @@ exports.speak = async (req, res) => {
     const text = req.body?.text;
     const { fileName, fromCache } = await synthesize(text);
 
-    // Let the app play the MP3 straight from here, so the key never leaves the server.
+    // Audio proxy
     res.set("Cache-Control", "no-store");
     res.json({ audioUrl: publicUrl(fileName, req), cached: fromCache });
   } catch (err) {

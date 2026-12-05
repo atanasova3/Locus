@@ -10,10 +10,8 @@ const { AUDIO_DIR } = require('./services/voiceService');
 const app = express();
 
 app.use(cors());
-// A recorded question arrives as base64, so allow a generous body.
 app.use(express.json({ limit: "15mb" }));
 
-// Spoken narration is generated on demand and served from here.
 app.use('/voice', express.static(AUDIO_DIR, { maxAge: '1h' }));
 
 app.use('/api/trips', tripRoutes);
@@ -26,8 +24,7 @@ const server = app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
 
-// Node cuts every request at 5 minutes by default, which used to end a slow
-// trip generation with a network error; the trip service has its own deadline.
+// No timeout
 server.requestTimeout = 0;
 server.headersTimeout = 0;
 server.timeout = 0;

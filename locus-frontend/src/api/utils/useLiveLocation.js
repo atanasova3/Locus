@@ -10,7 +10,6 @@ function browserMessage(error) {
   return "I could not read your location.";
 }
 
-// WATCHES THE TRAVELER'S POSITION WHILE NAVIGATION IS RUNNING
 export default function useLiveLocation(enabled) {
   const [coords, setCoords] = useState(null);
   const [error, setError] = useState("");
@@ -26,12 +25,10 @@ export default function useLiveLocation(enabled) {
       if (cancelled || !position?.coords) return;
       const { latitude, longitude, accuracy } = position.coords;
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-      // Normalised to the same { lat, lng } shape the trip stops use.
       setCoords({ lat: latitude, lng: longitude, accuracy });
       setError("");
     };
 
-    // On the web the browser already owns geolocation, so ask it directly.
     if (Platform.OS === "web") {
       const geo = typeof navigator !== "undefined" ? navigator.geolocation : null;
       if (!geo) {
@@ -39,14 +36,12 @@ export default function useLiveLocation(enabled) {
         return undefined;
       }
 
-      // A cheap, fast fix first: on desktop high accuracy alone can time out.
       geo.getCurrentPosition(
         applyPosition,
         () => {},
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
       );
 
-      // Then keep asking for precise positions as the traveler moves.
       watchId = geo.watchPosition(applyPosition, (e) => {
         if (!cancelled) setError(browserMessage(e));
       }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 });

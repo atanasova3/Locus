@@ -41,7 +41,6 @@ export default function TripTimelinePanel({
     new Animated.Value(-panelWidth + handleWidth)
   ).current;
 
-  // "list" keeps the full stop text, "dots" is the thin strip from the design.
   const [compactPanel, setCompactPanel] = useState(false);
 
   useEffect(() => {

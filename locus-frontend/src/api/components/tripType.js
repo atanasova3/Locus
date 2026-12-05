@@ -76,7 +76,7 @@ export default function TripType({ visible, onClose, onSelect }) {
           ]}
         >
 
-          {/* ACCOMMODATION TYPES */}
+          {/* Accommodation types */}
 
           <View style={[styles.grid, { rowGap: layout.gridRowGap }]}>
             {types.map((type) => (
@@ -107,7 +107,7 @@ export default function TripType({ visible, onClose, onSelect }) {
             ))}
           </View>
 
-          {/* DIVIDER */}
+          {/* Divider */}
 
           <View
             style={[
@@ -120,7 +120,7 @@ export default function TripType({ visible, onClose, onSelect }) {
             ]}
           />
 
-          {/* STEP 1 - RATING */}
+          {/* Rating */}
 
           
               <Text style={[styles.heading, { fontSize: layout.headingFontSize, marginBottom: layout.headingMarginBottom }]}>
@@ -158,7 +158,7 @@ export default function TripType({ visible, onClose, onSelect }) {
 ))}
             
 
-          {/* NEXT BUTTON */}
+          {/* Next button */}
 
           <TouchableOpacity
           onPress={onClose}

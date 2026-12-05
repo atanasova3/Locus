@@ -85,7 +85,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
   const wave1 = useRef(new Animated.Value(0)).current;
   const wave2 = useRef(new Animated.Value(0)).current;
 
-  // OPEN AI CHAT
+  // Open chat
   const openChat = () => {
     if (chatOpen || timelineOpen) return;
 
@@ -104,7 +104,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
     }).start();
   };
 
-  // CLOSE AI CHAT
+  // Close chat
   const closeChat = () => {
     Keyboard.dismiss();
     setVoiceMode(false);
@@ -119,7 +119,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
     });
   };
 
-  // OPEN TIMELINE
+  // Open timeline
   const openTimeline = () => {
     if (timelineOpen || chatOpen) return;
 
@@ -138,7 +138,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
     }).start();
   };
 
-  // CLOSE TIMELINE
+  // Close timeline
   const closeTimeline = () => {
     Animated.timing(timelineHeight, {
       toValue: panelMinHeight,
@@ -169,7 +169,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
     route?.params?.openTimeline,
   ]);
 
-  // SEND MESSAGE
+  // Send message
   const sendMessage = () => {
     if (!message.trim()) return;
 
@@ -186,7 +186,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
     setMessage("");
   };
 
-  // VOICE MODE ANIMATIONS
+  // Voice animations
   useEffect(() => {
     if (!voiceMode) {
       wave1.stopAnimation();
@@ -269,7 +269,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
             },
           ]}
         >
-          {/* CLOSE MODAL */}
+          {/* Close modal */}
           <Pressable
             style={[
               styles.close,
@@ -298,7 +298,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
               setContentHeight(event.nativeEvent.layout.height);
             }}
           >
-            {/* CALENDAR - ALWAYS VISIBLE */}
+            {/* Calendar */}
             <View
               onLayout={(event) => {
                 setCalendarHeight(event.nativeEvent.layout.height);
@@ -324,7 +324,7 @@ export default function TripPopup({ visible = true, onClose, route }) {
               onClose={closeTimeline}
             />
 
-            {/* WEATHER AND TIPS */}
+            {/* Weather, tips */}
             {!chatOpen && !timelineOpen && (
               <View
                 style={[

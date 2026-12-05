@@ -35,7 +35,7 @@ export default function Menu({ onStartNavigation }) {
   const [TripsVisible, setTripsVisible] = useState(false);
   const [trips, setTrips] = useState([]);
 
-  // LOG OUT: END THE SESSION AND GO BACK TO THE LOGIN PAGE
+  // Log out
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut();
@@ -46,7 +46,7 @@ export default function Menu({ onStartNavigation }) {
     navigation.reset({ index: 0, routes: [{ name: "Login" }] });
   };
 
-  // SECOND MENU BUTTON: SHOW THE SAVED TRIPS
+  // Saved trips
   const openTrips = async () => {
     setStepOneVisible(false);
     setSideMenuVisible(false);
@@ -54,9 +54,7 @@ export default function Menu({ onStartNavigation }) {
     setTripsVisible(true);
   };
 
-  // ==================================================
   // UI
-  // ==================================================
 
   return (
     <>
@@ -94,9 +92,7 @@ export default function Menu({ onStartNavigation }) {
           },
         ]}
       >
-        {/* ==================================================
-            LOGO
-        ================================================== */}
+        {/* Logo */}
 
        <Pressable
   style={styles.item}
@@ -120,9 +116,7 @@ export default function Menu({ onStartNavigation }) {
   />
 </Pressable>
 
-        {/* ==================================================
-            PAPER PLANE
-        ================================================== */}
+        {/* Paper plane */}
 
         <Pressable
   style={styles.item}
@@ -145,9 +139,7 @@ export default function Menu({ onStartNavigation }) {
           </Svg>
         </Pressable>
 
-        {/* ==================================================
-            PLUS
-        ================================================== */}
+        {/* Plus */}
 
         <Pressable
           style={styles.item}
@@ -168,9 +160,7 @@ export default function Menu({ onStartNavigation }) {
           </Svg>
         </Pressable>
 
-        {/* ==================================================
-            HAMBURGER
-        ================================================== */}
+        {/* Hamburger */}
 
         <Pressable
           style={styles.item}
@@ -205,8 +195,6 @@ export default function Menu({ onStartNavigation }) {
           </Svg>
         </Pressable>
 
-        {/* STEPS IS A MODAL OF ITS OWN: NESTING IT IN A SECOND MODAL MADE THE
-            OUTER FOCUS TRAP TAKE FOCUS BACK, SO TEXT FIELDS NEVER GOT A CURSOR. */}
 <Steps
   visible={StepOneVisible}
   onClose={() => setStepOneVisible(false)}
@@ -236,7 +224,6 @@ export default function Menu({ onStartNavigation }) {
 
         await setCurrentTripId(trip.id);
 
-        // The navigation opens over the home page, not as a new screen.
         if (onStartNavigation) {
           onStartNavigation(trip);
           return;

@@ -4,9 +4,6 @@ import Constants from "expo-constants";
 const API_PORT = 5000;
 const FALLBACK_API_BASE_URL = "http://192.168.0.194:5000";
 
-// THE BACKEND LIVES ON THE SAME MACHINE AS METRO, AND THAT MACHINE'S ADDRESS
-// CHANGES WITH THE NETWORK. TAKE THE HOST THE APP WAS LOADED FROM INSTEAD OF
-// HARDCODING ONE LAPTOP'S IP.
 function hostFromWeb() {
   if (Platform.OS !== "web") return "";
   if (typeof window === "undefined") return "";

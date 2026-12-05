@@ -5,7 +5,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import s, { GRADIENT, GRADIENT_LOCATIONS, CREAM, PINK } from "./pickerStyles";
 
-// Add or remove countries here. Names must not contain commas.
+// Countries
 const COUNTRIES = (
   "Albania,Andorra,Argentina,Armenia,Australia,Austria,Azerbaijan,Belarus,Belgium," +
   "Bosnia and Herzegovina,Brazil,Bulgaria,Canada,Chile,China,Colombia,Croatia,Cuba," +

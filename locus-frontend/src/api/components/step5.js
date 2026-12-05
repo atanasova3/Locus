@@ -33,7 +33,7 @@ export default function Step5({ onClose, onNext }) {
 
   return (
     <SafeAreaView style={styles.content}>
-      {/* HEADER */}
+      {/* Header */}
       <Text style={[styles.step, { fontSize: layout.stepFontSize }]}>
         Step 5:
       </Text>
@@ -62,7 +62,7 @@ export default function Step5({ onClose, onNext }) {
         What matters most to you on this trip?
       </Text>
 
-      {/* OPTIONS — SINGLE SELECTION */}
+      {/* Options */}
       <View style={styles.options}>
         {OPTIONS.map((option) => {
           const checked = selectedOption === option;
@@ -81,7 +81,7 @@ export default function Step5({ onClose, onNext }) {
               accessibilityRole="radio"
               accessibilityState={{ checked }}
             >
-              {/* RADIO BUTTON */}
+              {/* Radio button */}
               <View
                 style={[
                   styles.checkbox,
@@ -120,7 +120,7 @@ export default function Step5({ onClose, onNext }) {
         })}
       </View>
 
-      {/* SAVE */}
+      {/* Save */}
       <Pressable
         style={[
           styles.nextButton,

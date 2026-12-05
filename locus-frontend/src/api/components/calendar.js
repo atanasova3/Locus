@@ -46,7 +46,7 @@ export default function TripCalendar({
       >
         <View style={[styles.daysRow, { width: dayWidth * days.length }]}>
 
-          {/* CONNECTING LINE */}
+          {/* Connecting line */}
 
           <View
             pointerEvents="none"
@@ -83,7 +83,7 @@ export default function TripCalendar({
                 activeOpacity={0.8}
               >
 
-                {/* DATE CIRCLE */}
+                {/* Date circle */}
 
                 <View
                   style={[
@@ -135,7 +135,7 @@ export default function TripCalendar({
                   </Text>
                 </View>
 
-                {/* DAY OF WEEK */}
+                {/* Weekday */}
 
                 <Text
                   style={[
@@ -149,7 +149,7 @@ export default function TripCalendar({
                   {day.weekday}
                 </Text>
 
-                {/* DAY NUMBER */}
+                {/* Day number */}
 
                 <Text
                   style={[
@@ -164,7 +164,7 @@ export default function TripCalendar({
                   Day {day.id}
                 </Text>
 
-                {/* ACTIVE UNDERLINE */}
+                {/* Active underline */}
 
                 <View
                   style={[

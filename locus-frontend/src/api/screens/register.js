@@ -91,7 +91,6 @@ export default function RegisterScreen({ navigation }) {
       );
     }
   };
-  // ADDED THIS WHOLE FUNCTION:
 const handleGoogleSignIn = async () => {
   try {
     setIsLoading(true);
@@ -162,9 +161,7 @@ const handleGoogleSignIn = async () => {
   }
 };
 
-  // ==================================================
   // UI
-  // ==================================================
 
   return (
     <ImageBackground
@@ -172,15 +169,11 @@ const handleGoogleSignIn = async () => {
       style={styles.background}
       resizeMode="cover"
     >
-      {/* ==================================================
-          OVERLAY
-      ================================================== */}
+      {/* Overlay */}
 
       <View style={styles.overlay} />
 
-      {/* ==================================================
-          KEYBOARD
-      ================================================== */}
+      {/* Keyboard */}
 
       <KeyboardAvoidingView
         style={styles.container}
@@ -201,9 +194,7 @@ const handleGoogleSignIn = async () => {
               },
             ]}
           >
-            {/* ==================================================
-                HEADER
-            ================================================== */}
+            {/* Header */}
 
             <View
               style={[
@@ -216,9 +207,7 @@ const handleGoogleSignIn = async () => {
               <HelloText animated={false} />
             </View>
 
-            {/* ==================================================
-                TITLE
-            ================================================== */}
+            {/* Title */}
 
             <Text
               style={[
@@ -232,15 +221,11 @@ const handleGoogleSignIn = async () => {
               Register
             </Text>
 
-            {/* ==================================================
-                FORM
-            ================================================== */}
+            {/* Form */}
 
             <View style={styles.content}>
 
-              {/* ==================================================
-                  USERNAME
-              ================================================== */}
+              {/* Username */}
 
               <Text
                 style={[
@@ -275,9 +260,7 @@ const handleGoogleSignIn = async () => {
                 autoCorrect={false}
               />
 
-              {/* ==================================================
-                  EMAIL
-              ================================================== */}
+              {/* Email */}
 
               <Text
                 style={[
@@ -313,9 +296,7 @@ const handleGoogleSignIn = async () => {
                 autoCorrect={false}
               />
 
-              {/* ==================================================
-                  PASSWORD
-              ================================================== */}
+              {/* Password */}
 
               <Text
                 style={[
@@ -382,9 +363,7 @@ const handleGoogleSignIn = async () => {
                 </TouchableOpacity>
               </View>
 
-              {/* ==================================================
-                  FORGOT PASSWORD
-              ================================================== */}
+              {/* Forgot password */}
 
               <TouchableOpacity>
                 <Text
@@ -401,9 +380,7 @@ const handleGoogleSignIn = async () => {
                 </Text>
               </TouchableOpacity>
 
-              {/* ==================================================
-                  SIGN UP
-              ================================================== */}
+              {/* Sign up */}
 
               <TouchableOpacity
                 style={[
@@ -432,9 +409,7 @@ const handleGoogleSignIn = async () => {
                 </Text>
               </TouchableOpacity>
 
-              {/* ==================================================
-                  OR
-              ================================================== */}
+              {/* Or */}
 
               <View
                 style={[
@@ -481,9 +456,7 @@ const handleGoogleSignIn = async () => {
                 />
               </View>
 
-              {/* ==================================================
-                  GOOGLE
-              ================================================== */}
+              {/* Google */}
 
               <TouchableOpacity
                 style={[
@@ -521,9 +494,7 @@ const handleGoogleSignIn = async () => {
                 )}
               </TouchableOpacity>
 
-              {/* ==================================================
-                  LOGIN
-              ================================================== */}
+              {/* Login */}
 
               <View
                 style={[

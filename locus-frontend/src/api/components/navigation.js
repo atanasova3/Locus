@@ -30,12 +30,12 @@ export default function NavigationOverlay({
   onModeChange,
   onAdvanceStop,
 
-  // SPOKEN GUIDE
+  // Audio guide
   speaking = false,
   voiceLoading = false,
   voiceError = "",
 
-  // ASKING BY VOICE
+  // Voice input
   listening = false,
   micError = "",
 }) {
@@ -71,7 +71,7 @@ export default function NavigationOverlay({
   return (
     <View style={styles.container} pointerEvents="box-none">
 
-      {/* TOP NAVIGATION PANEL */}
+      {/* Top bar */}
       <LinearGradient
         colors={[
           "#405D38",
@@ -91,7 +91,7 @@ export default function NavigationOverlay({
         ]}
       >
 
-        {/* INFORMATION CARD */}
+        {/* Information card */}
         <View
           style={[
             styles.informationCard,
@@ -103,7 +103,7 @@ export default function NavigationOverlay({
           ]}
         >
 
-          {/* READ / AUDIO MODE */}
+          {/* Mode switch */}
           <View style={styles.modeContainer}>
 
             <Pressable
@@ -149,8 +149,7 @@ export default function NavigationOverlay({
 
           </View>
 
-          {/* INSTRUCTION TEXT: in audio mode the guide's stories are longer, so
-              they scroll inside the same space instead of being cut off */}
+          {/* Instruction */}
           {mode === "audio" ? (
             <ScrollView
               style={{ maxHeight: instructionTextSize * 1.4 * (voiceError ? 4 : 6) }}
@@ -173,14 +172,14 @@ export default function NavigationOverlay({
             </Text>
           )}
 
-          {/* WHY THE AUDIO MODE STAYED SILENT */}
+          {/* Voice error */}
           {mode === "audio" && voiceError ? (
             <Text numberOfLines={2} style={styles.voiceError}>
               {voiceError}
             </Text>
           ) : null}
 
-          {/* WHY ASKING BY VOICE DID NOT WORK */}
+          {/* Mic error */}
           {micError ? (
             <Text numberOfLines={2} style={styles.voiceError}>
               {micError}
@@ -191,7 +190,7 @@ export default function NavigationOverlay({
 
       </LinearGradient>
 
-      {/* LOKI MASCOT */}
+      {/* Loki mascot */}
       {mascotSource && (
         <Image
           source={mascotSource}
@@ -208,7 +207,7 @@ export default function NavigationOverlay({
         />
       )}
 
-      {/* CURRENT / NEXT STOP */}
+      {/* Stops */}
       <View
         style={[
           styles.stopsContainer,
@@ -267,7 +266,7 @@ export default function NavigationOverlay({
 
       </View>
 
-      {/* RIGHT FLOATING BUTTONS */}
+      {/* Floating buttons */}
       <View
         style={[
           styles.actionsContainer,

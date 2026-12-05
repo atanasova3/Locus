@@ -1,7 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
-// The same slim "×" used on the trip steps popup, for every popup.
 export default function CloseX({
   onPress,
   size = 24,

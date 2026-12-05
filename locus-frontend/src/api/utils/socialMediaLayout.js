@@ -23,7 +23,6 @@ export function getContactsLayoutMetrics(width, height) {
     ? width * 0.88
     : width * 0.84;
 
-  // Изчисляваме височината според всички 4 реда
   const backHeight = 25 * scale;
   const titleHeight = 32 * scale;
   const dividerHeight = 2;
@@ -45,7 +44,6 @@ export function getContactsLayoutMetrics(width, height) {
     rowHeight * 4 +
     rowGap * 3;
 
-  // Не допускаме съдържанието да бъде отрязано
   const panelHeight = clamp(
   Math.max(contentHeight, height * 0.16),
   contentHeight,

@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
     borderColor: "#CF928A",
   },
 
-  // The microphone while it is listening or recording.
   actionButtonListening: {
     backgroundColor: "#F5F1D1",
     borderColor: "#F5F1D1",

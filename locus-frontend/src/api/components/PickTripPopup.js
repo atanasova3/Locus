@@ -85,7 +85,7 @@ export default function PickTripPopup({
             },
           ]}
         >
-          {/* CLOSE */}
+          {/* Close */}
           <Pressable
             style={[
               styles.close,
@@ -110,7 +110,7 @@ export default function PickTripPopup({
             </Text>
           </Pressable>
 
-          {/* TITLE */}
+          {/* Title */}
           <Text
             style={[
               styles.title,
@@ -123,7 +123,7 @@ export default function PickTripPopup({
             Select current trip
           </Text>
 
-          {/* LINE */}
+          {/* Line */}
           <View
             style={[
               styles.line,
@@ -133,7 +133,7 @@ export default function PickTripPopup({
             ]}
           />
 
-          {/* EMPTY / COUNT */}
+          {/* Count */}
           <Text
             style={[
               styles.empty,
@@ -146,7 +146,7 @@ export default function PickTripPopup({
             {count ? `${count} ${count === 1 ? "trip" : "trips"} founded` : "No trips founded"}
           </Text>
 
-          {/* CARDS */}
+          {/* Cards */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}

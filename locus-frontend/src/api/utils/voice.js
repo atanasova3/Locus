@@ -2,9 +2,6 @@ import { API_BASE_URL } from "../config/api";
 
 const BASE_URL = API_BASE_URL.replace(/\/+$/, "");
 
-// A voice request that never comes back used to leave the guide spinning on
-// "loading" forever. Give up after a while so the traveler sees an error and
-// can tap again.
 const SPEAK_TIMEOUT_MS = 20000;
 const TRANSCRIBE_TIMEOUT_MS = 30000;
 
@@ -27,14 +24,6 @@ async function postVoice(path, payload, timeoutMs, timeoutMessage) {
   }
 }
 
-/**
- * Asks the backend to read the text out with ElevenLabs and returns the URL of
- * the generated MP3. The API key stays on the server.
- */
-/**
- * Sends a recorded question to the backend and returns the words that were said.
- * The ElevenLabs key stays on the server.
- */
 export async function transcribeSpeech(audio, mimeType = "audio/m4a") {
   const res = await postVoice(
     "/api/voice/transcribe",

@@ -27,9 +27,7 @@ export default function AddTripCard({ layoutWidth, layoutHeight, onPress } = {})
     descriptionLineHeight,
   } = getAddTripCardLayoutMetrics(width, height);
 
-  // ==================================================
   // UI
-  // ==================================================
 
   return (
     <TouchableOpacity
@@ -52,9 +50,7 @@ export default function AddTripCard({ layoutWidth, layoutHeight, onPress } = {})
         },
       ]}
     >
-      {/* ==============================================
-          TITLE
-      ============================================== */}
+      {/* Title */}
 
       <Text
         style={[
@@ -68,9 +64,7 @@ export default function AddTripCard({ layoutWidth, layoutHeight, onPress } = {})
         Add trip +
       </Text>
 
-      {/* ==============================================
-          DESCRIPTION
-      ============================================== */}
+      {/* Description */}
 
       <Text
         style={[

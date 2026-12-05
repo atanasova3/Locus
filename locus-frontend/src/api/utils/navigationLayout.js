@@ -31,7 +31,6 @@ export function getNavigationLayoutMetrics(width, height) {
     instructionTextSize: clamp(width * 0.028, 10, 14),
     mascotWidth: clamp(width * 0.36, isVerySmall ? 112 : 118, isTablet ? 155 : 150),
     mascotHeight: clamp(height * 0.165, isVerySmall ? 124 : 130, isTablet ? 170 : 165),
-    // NEGATIVE, SO LOKI SITS CLOSER TO THE RIGHT EDGE OF THE POPUP
     mascotRight: isVerySmall ? -6 : isTablet ? -2 : -10,
     mascotTopOffset: clamp(height * 0.012, 8, 14),
     stopsLeft: isVerySmall ? 8 : isSmall ? 10 : 12,

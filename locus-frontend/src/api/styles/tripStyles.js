@@ -24,8 +24,6 @@ const styles = StyleSheet.create({
     width: "100%",
   },
 
-  // The plan's list must span the panel: on a phone an unwidthed ScrollView
-  // inside a flex-start column collapses and the whole itinerary is clipped.
   timelineScroll: {
     width: "100%",
   },

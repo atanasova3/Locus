@@ -94,7 +94,7 @@ export default function Interests({ visible, onClose, onSelect }) {
           ]}
         >
 
-          {/* ACCOMMODATION TYPES */}
+          {/* Accommodation types */}
 
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -134,7 +134,7 @@ export default function Interests({ visible, onClose, onSelect }) {
 })}
           </ScrollView>
 
-          {/* NEXT BUTTON */}
+          {/* Next button */}
 
           <TouchableOpacity
           onPress={() => {

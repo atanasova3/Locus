@@ -1,5 +1,3 @@
-// The weather of one day of the plan: its real date, its place, then the forecast.
-
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -12,7 +10,6 @@ const toISO = (date) => {
   return `${year}-${month}-${day}`;
 };
 
-// The day's date: counted from the trip start, or read off the day number the plan carries.
 export function tripDayISO(trip, dayIndex = 0) {
   const checkIn = trip?.answers?.checkIn;
 
@@ -27,7 +24,6 @@ export function tripDayISO(trip, dayIndex = 0) {
 
   const rawDate = String(trip?.days?.[dayIndex]?.date ?? "").trim();
 
-  // A plan that already carries a full date needs no counting.
   if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) return rawDate.slice(0, 10);
 
   const dayNumber = Number(rawDate.replace(/\D/g, ""));
@@ -54,7 +50,6 @@ export function tripDayDateLabel(iso) {
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
-// The places of the day carry their own coordinates, so the forecast is local to them.
 export function tripDayCoords(trip, dayId) {
   const day = trip?.days?.find((d) => d.id === dayId) ?? trip?.days?.[0];
   const items = Array.isArray(day?.items) ? day.items : [];
@@ -92,7 +87,6 @@ export function weatherCondition(code) {
   return found ?? { text: "No forecast", icon: "cloud-outline" };
 }
 
-// Open-Meteo needs no key and gives the daily numbers for one exact date.
 export async function getDayWeather({ lat, lng, dateISO }) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || !dateISO) return null;
 

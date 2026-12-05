@@ -83,7 +83,7 @@ export default function YourTickets({
           ]}
         >
 
-          {/* CLOSE BUTTON */}
+          {/* Close button */}
           <CloseX
             onPress={handleClose}
             size={26}
@@ -97,7 +97,7 @@ export default function YourTickets({
           />
 
 
-          {/* HEADER */}
+          {/* Header */}
           <View style={styles.header}>
 
             <Text
@@ -120,7 +120,7 @@ export default function YourTickets({
           </View>
 
 
-          {/* DIVIDER */}
+          {/* Divider */}
           <View
             style={[
               styles.divider,
@@ -129,7 +129,7 @@ export default function YourTickets({
           />
 
 
-          {/* CARDS */}
+          {/* Cards */}
           <View
             style={[
               styles.cardsContainer,
@@ -140,7 +140,7 @@ export default function YourTickets({
             ]}
           >
 
-            {/* FIND TICKETS */}
+            {/* Find tickets */}
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={onFindTickets}
@@ -178,7 +178,7 @@ export default function YourTickets({
             </TouchableOpacity>
 
 
-            {/* UPLOAD TICKETS */}
+            {/* Upload tickets */}
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={onUploadTickets}

@@ -95,7 +95,7 @@ export default function LokiAssistant({
 
   return (
     <>
-      {/* EXPANDING LOKI ASSISTANT */}
+      {/* Loki assistant */}
       {visible && (
         <Pressable
           onPress={onOpen}
@@ -117,7 +117,7 @@ export default function LokiAssistant({
               },
             ]}
           >
-            {/* COLLAPSED MESSAGE */}
+            {/* Collapsed message */}
             {!chatOpen && (
               <View
                 style={[
@@ -151,10 +151,10 @@ export default function LokiAssistant({
               </View>
             )}
 
-            {/* EXPANDED CHAT */}
+            {/* Expanded chat */}
             {chatOpen && (
               <>
-                {/* BACK BUTTON */}
+                {/* Back button */}
                 <Pressable
                   onPress={() => {
                     if (voiceMode) {
@@ -179,7 +179,7 @@ export default function LokiAssistant({
                   />
                 </Pressable>
 
-                {/* VOICE MODE */}
+                {/* Voice mode */}
                 {voiceMode && (
                   <View
                     style={[
@@ -199,7 +199,7 @@ export default function LokiAssistant({
                         },
                       ]}
                     >
-                      {/* LEFT SEMICIRCLE WAVES */}
+                      {/* Left waves */}
                       {[0, 1].map((item) => {
                         const wave = item === 0 ? wave1 : wave2;
 
@@ -245,7 +245,7 @@ export default function LokiAssistant({
                         );
                       })}
 
-                      {/* RIGHT SEMICIRCLE WAVES */}
+                      {/* Right waves */}
                       {[0, 1].map((item) => {
                         const wave = item === 0 ? wave1 : wave2;
 
@@ -292,7 +292,7 @@ export default function LokiAssistant({
                         );
                       })}
 
-                      {/* MICROPHONE CIRCLE */}
+                      {/* Microphone circle */}
                       <View
                         style={[
                           styles.microphoneCircle,
@@ -311,7 +311,7 @@ export default function LokiAssistant({
                       </View>
                     </View>
 
-                    {/* SPEAKING TEXT */}
+                    {/* Speaking text */}
                     <Text
                       style={[
                         styles.speakingText,
@@ -326,7 +326,7 @@ export default function LokiAssistant({
                   </View>
                 )}
 
-                {/* CHAT HISTORY */}
+                {/* Chat history */}
                 {!voiceMode && (
                   <ScrollView
                     style={[
@@ -339,7 +339,7 @@ export default function LokiAssistant({
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"
                   >
-                    {/* LOKI WELCOME MESSAGE */}
+                    {/* Welcome message */}
                     <View
                       style={[
                         styles.chatBubble,
@@ -367,7 +367,7 @@ export default function LokiAssistant({
                       </Text>
                     </View>
 
-                    {/* USER AND LOKI MESSAGES */}
+                    {/* Messages */}
                     {chatMessages.map((item) => (
                       <View
                         key={item.id}
@@ -399,7 +399,7 @@ export default function LokiAssistant({
                   </ScrollView>
                 )}
 
-                {/* QUICK ACTIONS */}
+                {/* Quick actions */}
                 {!voiceMode && (
                   <View
                     style={[
@@ -435,7 +435,7 @@ export default function LokiAssistant({
                           } else if (index === 1) {
                             setVoiceMode(false);
                           } else if (index === 2) {
-                            // Edit your trip
+                            // Edit trip
                           }
                         }}
                         style={[
@@ -482,7 +482,7 @@ export default function LokiAssistant({
               </>
             )}
 
-            {/* LOKI - ALWAYS INSIDE THE SECOND RECTANGLE */}
+            {/* Loki */}
             <View
               style={[
                 styles.mascot,
@@ -506,7 +506,7 @@ export default function LokiAssistant({
               />
             </View>
 
-            {/* INPUT */}
+            {/* Input */}
             <View
               style={[
                 styles.inputContainer,

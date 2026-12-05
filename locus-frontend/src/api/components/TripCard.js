@@ -44,7 +44,6 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
 
   const [photo, setPhoto] = useState(trip?.photo ?? null);
 
-  // The card picture is a real photo of the place being visited.
   useEffect(() => {
     let active = true;
     setPhoto(trip?.photo ?? null);
@@ -61,9 +60,7 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
     };
   }, [trip?.id, trip?.photo, trip?.destination, trip?.towns?.[0]]);
 
-  // ==================================================
   // UI
-  // ==================================================
 
   return (
     <TouchableOpacity
@@ -96,9 +93,7 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
         }}
       >
 
-        {/* ==============================================
-            INFO
-        ============================================== */}
+        {/* Info */}
 
         <View
           style={[
@@ -112,9 +107,7 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
           ]}
         >
 
-          {/* ==============================================
-              COUNTRY
-          ============================================== */}
+          {/* Country */}
 
           <View style={styles.topRow}>
 
@@ -132,7 +125,7 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
               {country}
             </Text>
 
-            {/* STARS OF A FINISHED TRIP */}
+            {/* Stars */}
 
             {finished && (
               <View style={styles.ratingRow}>
@@ -149,9 +142,7 @@ export default function TripCard({ trip, onPress, layoutWidth, layoutHeight } = 
 
           </View>
 
-          {/* ==============================================
-              TOWNS OF THE PLAN
-          ============================================== */}
+          {/* Towns */}
 
           {!!location && (
             <Text

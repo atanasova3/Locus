@@ -50,17 +50,17 @@ export default function Steps({ visible, onClose, onComplete }) {
   const navigation = useNavigation();
   const [currentStep, setCurrentStep] = useState(1);
 
-  // ALL USER ANSWERS ARE COLLECTED HERE
+  // Answers
   const [answers, setAnswers] = useState(INITIAL_ANSWERS);
   const setAnswer = (key, value) =>
     setAnswers((prev) => ({ ...prev, [key]: value }));
 
-  // STEP 1 POPUPS
+  // Step 1
   const [showCountry, setShowCountry] = useState(false);
   const [showDates, setShowDates] = useState(false);
   const [showTravelers, setShowTravelers] = useState(false);
 
-  // STEP 2 AND 3 POPUPS
+  // Steps 2-3
   const [showTravelStyle, setShowTravelStyle] = useState(false);
   const [showBudget, setShowBudget] = useState(false);
   const [showTripType, setShowTripType] = useState(false);
@@ -70,7 +70,6 @@ export default function Steps({ visible, onClose, onComplete }) {
   const [showInterests, setShowInterests] = useState(false);
   const [showTravelPace, setShowTravelPace] = useState(false);
 
-  // Step 1 needs a country and dates before the user can continue
   const step1Ready = !!answers.destination && !!answers.checkIn;
 
   const handleClose = () => {
@@ -105,7 +104,6 @@ export default function Steps({ visible, onClose, onComplete }) {
     modalHorizontalPadding,
     modalWidth,
     modalHeight,
-    // A stale bundle must never leave the form with no height at all.
     modalFormHeight = modalHeight,
     questionPanelHeight,
     modalRadius,
@@ -165,17 +163,17 @@ export default function Steps({ visible, onClose, onComplete }) {
   };
 
   const handleRowPress = (index) => {
-    // STEP 1
+    // Step 1
     if (currentStep === 1 && index === 0) setShowCountry(true);
     if (currentStep === 1 && index === 1) setShowDates(true);
     if (currentStep === 1 && index === 2) setShowTravelers(true);
 
-    // STEP 2
+    // Step 2
     if (currentStep === 2 && index === 0) setShowTravelStyle(true);
     if (currentStep === 2 && index === 1) setShowBudget(true);
     if (currentStep === 2 && index === 2) setShowTripType(true);
 
-    // STEP 3
+    // Step 3
     if (currentStep === 3 && index === 0) setShowHotel1Popup(true);
     if (currentStep === 3 && index === 1) setShowInterests(true);
     if (currentStep === 3 && index === 2) setShowTravelPace(true);
@@ -223,14 +221,14 @@ export default function Steps({ visible, onClose, onComplete }) {
             },
           ]}
         >
-          {/* DECORATIONS */}
+          {/* Decorations */}
           <Image
             source={require("./photos/Decorations.png")}
             resizeMode="stretch"
             style={styles.decorations}
           />
 
-          {/* CLOSE */}
+          {/* Close */}
           <Pressable
             style={[
               styles.close,
@@ -255,11 +253,11 @@ export default function Steps({ visible, onClose, onComplete }) {
             </Text>
           </Pressable>
 
-          {/* CONTENT */}
+          {/* Content */}
           <SafeAreaView style={styles.content}>
             {currentStep <= 3 ? (
               <>
-                {/* HEADER */}
+                {/* Header */}
                 <Text
                   style={[
                     styles.step,
@@ -281,7 +279,7 @@ export default function Steps({ visible, onClose, onComplete }) {
                   ]}
                 />
 
-                {/* QUESTIONS AREA */}
+                {/* Questions area */}
                 <View style={styles.questionsArea}>
                   <Timeline
                     currentStep={currentStep}
@@ -345,7 +343,7 @@ export default function Steps({ visible, onClose, onComplete }) {
                   </View>
                 </View>
 
-                {/* NEXT */}
+                {/* Next */}
                 <Pressable
                   style={[
                     styles.nextButton,
@@ -408,9 +406,7 @@ export default function Steps({ visible, onClose, onComplete }) {
             )}
           </SafeAreaView>
 
-          {/* ==================================================
-              STEP 1 POPUPS
-          ================================================== */}
+          {/* Step 1 */}
 
           <CountryPicker
             visible={showCountry}
@@ -443,9 +439,7 @@ export default function Steps({ visible, onClose, onComplete }) {
             }
           />
 
-          {/* ==================================================
-              STEP 2 AND 3 POPUPS
-          ================================================== */}
+          {/* Steps 2-3 */}
 
           <TravelStyle
             visible={showTravelStyle}

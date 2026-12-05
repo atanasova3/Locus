@@ -24,7 +24,6 @@ import {
 
 const styles = dayTipsStyles;
 
-// Things that help during the day that is open in the plan.
 export default function DayTipsPopup({ visible, trip, dayId, onClose }) {
   const { width, height } = useWindowDimensions();
   const cardWidth = Math.min(width - 48, 420);

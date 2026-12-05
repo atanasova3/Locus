@@ -9,8 +9,6 @@ async function readError(res) {
   );
 }
 
-// The server gives up on its own after about five minutes; this only makes sure
-// the screen can never wait forever on a connection that silently died.
 const GENERATE_TIMEOUT_MS = 6 * 60 * 1000;
 
 export async function generateTrip(answers) {
@@ -40,8 +38,6 @@ export async function generateTrip(answers) {
   return data.trip;
 }
 
-// The phone's own date and time ("2026-12-04 18:40"), so Loki knows which trip
-// day "today" is and what comes next.
 function localNow() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, "0");
@@ -60,12 +56,6 @@ export async function chatAboutTrip({ trip, message, mode = "ask", history = [] 
   return res.json();
 }
 
-/**
- * Asks a question and hands every piece of the answer to onDelta as it arrives,
- * so the chat fills in while the model is still writing.
- * Falls back to waiting for the whole text where the platform has no streaming
- * response body.
- */
 export async function chatAboutTripStream({ trip, message, history = [], onDelta, voice = false }) {
   const res = await fetch(`${BASE_URL}/api/trips/chat/stream`, {
     method: "POST",

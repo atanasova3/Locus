@@ -50,37 +50,24 @@ import {
 
 const styles = mapStyles;
 
-// Audio mode talks about a stop once it comes this close, and arms itself again
-// only after the traveler has walked clearly away from it.
 const NEAR_METERS = 160;
 const NEAR_REARM_METERS = 280;
 
-// Where the traveler is decides where the plan picks up: standing at a later
-// stop skips whatever came before it (the airport, the hotel, breakfast...).
 const SYNC_METERS = 350;
 
-// Stories about places along the way: looked for every NEARBY_CHECK_MS or
-// NEARBY_MOVE_M walked, and told at most once per NEARBY_QUIET_MS of silence.
 const NEARBY_CHECK_MS = 25000;
 const NEARBY_MOVE_M = 40;
 const NEARBY_QUIET_MS = 120000;
 
-// DEMO WALK: a pretend position that walks the plan by itself, so the guide
-// can be shown indoors (to a jury, in class) with no real movement. It walks
-// about five times faster than a person, stands still while the guide talks,
-// and stories along the way come more often so nobody waits for minutes.
+// Demo walk
 const DEMO_SPEED_MPS = 6;
 const DEMO_TICK_MS = 400;
 const DEMO_START_BEFORE_M = 350;
-// A stop further away than this is reached "by transport": the walk jumps to
-// a short distance before it instead of crossing the city on foot.
 const DEMO_JUMP_M = 1500;
 const DEMO_NEARBY_CHECK_MS = 6000;
 const DEMO_NEARBY_MOVE_M = 25;
 const DEMO_NEARBY_QUIET_MS = 20000;
 
-// The point `meters` before `target`, coming from `from` (or from the
-// south-west when there is nothing to come from).
 function pointBefore(target, from, meters) {
   const d = from ? distanceMeters(from, target) : 0;
   if (!from || !Number.isFinite(d) || d < 1) {
@@ -95,8 +82,6 @@ function pointBefore(target, from, meters) {
   };
 }
 
-// When ElevenLabs answers with one of these, the device voice takes over for
-// the rest of the walk instead of trying (and failing) every time.
 const DEVICE_VOICE_CODES = [
   "ELEVENLABS_QUOTA",
   "ELEVENLABS_PLAN",
@@ -104,8 +89,6 @@ const DEVICE_VOICE_CODES = [
   "ELEVENLABS_AUTH",
 ];
 
-// The map pill cycles through these: the whole plan, then the two views that
-// follow the traveler and keep them in the middle of the picture.
 const MAP_MODES = [
   { key: "plan", label: "Plan view", icon: "map-outline" },
   { key: "firstPerson", label: "First person", icon: "navigate-outline" },
@@ -126,29 +109,25 @@ export default function NavigationPopup({
 
   const [timelineOpen, setTimelineOpen] = useState(false);
 
-  // WELCOME OVERLAY
+  // Welcome
   const [welcomeVisible, setWelcomeVisible] = useState(true);
 
-  // TRIP POPUP (only when there is no trip to guide)
+  // Trip popup
   const [tripPopupVisible, setTripPopupVisible] = useState(false);
-  // The trip card (plan, chat, voice) opens over the map instead of a new page.
   const [tripSheet, setTripSheet] = useState(null);
   const [savedTrips, setSavedTrips] = useState([]);
 
-  // THE TRIP THAT IS BEING NAVIGATED
+  // Trip
   const [trip, setTrip] = useState(route?.params?.trip ?? openedTrip ?? null);
   const [started, setStarted] = useState(false);
   const [stopIndex, setStopIndex] = useState(0);
   const [mapFailed, setMapFailed] = useState(false);
-  // The still picture is only a stand-in until the live map has painted.
   const [liveMapReady, setLiveMapReady] = useState(false);
   const [liveMapFailed, setLiveMapFailed] = useState(false);
-  // "plan" = the whole route from above, "firstPerson" = tilted view from the traveler
   const [mapMode, setMapMode] = useState("plan");
-  // True once the traveler picked a view of their own: we stop overriding it.
   const choseView = useRef(false);
 
-  // END OF TRIP REVIEW
+  // Review
   const [reviewVisible, setReviewVisible] = useState(false);
   const [savingReview, setSavingReview] = useState(false);
 
@@ -170,10 +149,9 @@ export default function NavigationPopup({
     startButtonTextSize,
   } = getMapLayoutMetrics(width, height);
 
-  // THE STOPS OF THE PLAN, IN ORDER
+  // Stops
   const stops = useMemo(() => flattenTripStops(trip), [trip]);
 
-  // Fall back to the trip that was last opened if the screen got no params.
   useEffect(() => {
     if (route?.params?.trip || openedTrip) return undefined;
     let cancelled = false;
@@ -185,7 +163,7 @@ export default function NavigationPopup({
     };
   }, [route?.params?.trip, openedTrip]);
 
-  // Reset when NavigationPopup opens
+  // Reset
   useEffect(() => {
     if (visible) {
       setWelcomeVisible(true);
@@ -214,7 +192,7 @@ export default function NavigationPopup({
     setSpokenText("");
   }, [visible, trip?.id]);
 
-  // LIVE POSITION, ONLY ONCE THE TRIP HAS STARTED (the demo walk replaces it)
+  // Location
   const [demoWalk, setDemoWalk] = useState(false);
   const [demoCoords, setDemoCoords] = useState(null);
   const { coords: liveCoords, error: liveError } = useLiveLocation(started && !demoWalk);
@@ -236,37 +214,28 @@ export default function NavigationPopup({
     locationNote: locationError,
   });
 
-  // ==================================================
-  // SPOKEN GUIDE (AUDIO MODE): A TOUR GUIDE WALKING WITH YOU
-  // ==================================================
+  // Audio guide
 
   const [guideMode, setGuideMode] = useState("read");
-  // idle | loading | speaking
   const [voiceState, setVoiceState] = useState("idle");
   const [voiceError, setVoiceError] = useState("");
-  // What the guide said last: shown on screen while audio mode is on.
   const [spokenText, setSpokenText] = useState("");
 
   const voicePlayer = useAudioPlayer(null);
   const spokenStop = useRef(null);
   const announcedZones = useRef(new Map());
   const voiceRequest = useRef(0);
-  // ElevenLabs could not speak (e.g. no characters left): use the device voice.
   const deviceVoiceOnly = useRef(false);
-  // Wikipedia places already talked about, so nothing is told twice.
   const toldPlaces = useRef([]);
   const lastTalkAt = useRef(0);
   const lastNearbyCheck = useRef({ at: 0, point: null });
-  // The direction the traveler walks, for "on your left / right".
   const walkHeading = useRef(null);
   const lastHeadingPoint = useRef(null);
-  // Async answers check the latest state, not the one they started with.
   const voiceStateRef = useRef(voiceState);
   voiceStateRef.current = voiceState;
   const guideModeRef = useRef(guideMode);
   guideModeRef.current = guideMode;
 
-  // Play even when the phone is on silent.
   useEffect(() => {
     setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
   }, []);
@@ -279,7 +248,6 @@ export default function NavigationPopup({
     return () => subscription.remove();
   }, [voicePlayer]);
 
-  // ElevenLabs first; the device's own voice when it cannot.
   const say = async (text, request) => {
     if (!deviceVoiceOnly.current) {
       try {
@@ -300,15 +268,12 @@ export default function NavigationPopup({
     if (voiceRequest.current === request) setVoiceState("idle");
   };
 
-  // A newer request wins: older ones are dropped instead of talking over it.
-  // makeText may be the text or an async function that finds it.
   const talk = async (makeText) => {
     const request = voiceRequest.current + 1;
     voiceRequest.current = request;
     try {
       voicePlayer.pause();
     } catch (err) {
-      // Nothing was playing yet.
     }
     stopDeviceVoice();
     setVoiceError("");
@@ -336,14 +301,12 @@ export default function NavigationPopup({
     try {
       voicePlayer.pause();
     } catch (err) {
-      // Nothing was playing.
     }
     stopDeviceVoice();
     setVoiceState("idle");
   };
 
-  // WHAT THE GUIDE SAYS (the plain instruction is the fallback whenever the
-  // guide service cannot be reached, so audio mode never goes silent).
+  // Guide texts
   const legText = async () => {
     if (!currentStop) return instruction;
     const result = await narrateGuide({
@@ -380,21 +343,15 @@ export default function NavigationPopup({
       return;
     }
 
-    // Tapping Audio mode again repeats what fits right now (stories are
-    // cached, so this costs nothing), which also retries after an error.
     if (guideMode === "audio") {
       talk(isArrived(distance) ? arrivalText : legText);
       return;
     }
 
-    // Switching over is handled by the guide effect below.
     setGuideMode("audio");
   };
 
-  // WHEN AUDIO MODE TALKS, BY ITSELF:
-  // - as soon as it is switched on, and every time the plan moves on (where to next),
-  // - once the next stop comes within NEAR_METERS while walking ("almost there"),
-  // - once on arrival at the stop (the story of the place).
+  // Auto narration
   useEffect(() => {
     if (guideMode !== "audio") {
       spokenStop.current = null;
@@ -414,7 +371,6 @@ export default function NavigationPopup({
 
     if (spokenStop.current !== key) {
       spokenStop.current = key;
-      // Whatever this stop already is for the traveler, do not repeat it at once.
       if (zone) announcedZones.current.set(stopIndex, new Set([zone]));
       talk(zone === "arrived" ? arrivalText : legText);
       return;
@@ -423,7 +379,6 @@ export default function NavigationPopup({
     if (!started) return;
 
     if (!zone) {
-      // Walking clearly away again lets the same stop be announced once more.
       if (distance > NEAR_REARM_METERS) announcedZones.current.delete(stopIndex);
       return;
     }
@@ -438,8 +393,7 @@ export default function NavigationPopup({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guideMode, started, stopIndex, currentStop?.title, distance]);
 
-  // The walking direction, from positions at least ~8 m apart (GPS jitter
-  // below that would make left and right flip).
+  // Walk heading
   useEffect(() => {
     if (!coords) return;
     const last = lastHeadingPoint.current;
@@ -453,13 +407,9 @@ export default function NavigationPopup({
     }
   }, [coords]);
 
-  // PLACES ALONG THE WAY: while walking between stops, the guide points out a
-  // notable place close by. Only checked now and then, only after a quiet
-  // spell, and the server answers "nothing" without any AI cost when there is
-  // nothing worth telling.
+  // Nearby places
   useEffect(() => {
     if (guideMode !== "audio" || !started || !coords || voiceState !== "idle") return;
-    // Close to the stop, the stop itself is what matters.
     if (Number.isFinite(distance) && distance <= NEAR_METERS) return;
 
     const now = Date.now();
@@ -482,7 +432,6 @@ export default function NavigationPopup({
     })
       .then((result) => {
         if (!result?.text) return;
-        // Something else started talking, or audio mode was switched off.
         if (guideModeRef.current !== "audio" || voiceStateRef.current !== "idle") return;
         if (result.placeId) toldPlaces.current.push(result.placeId);
         talk(result.text);
@@ -496,19 +445,16 @@ export default function NavigationPopup({
       try {
         voicePlayer.pause();
       } catch (err) {
-        // Already released.
       }
       stopDeviceVoice();
     },
     [voicePlayer]
   );
 
-  // ARRIVED AT THE CURRENT STOP: THE PLAN MOVES ON BY ITSELF
+  // Auto advance
   useEffect(() => {
     if (!started || !currentStop || !isArrived(distance)) return undefined;
     if (stopIndex >= stops.length - 1) return undefined;
-    // In audio mode the story of the place is told first (also while it is
-    // still being written), then the plan moves on.
     if (guideMode === "audio" && voiceState !== "idle") return undefined;
 
     const timer = setTimeout(
@@ -518,14 +464,11 @@ export default function NavigationPopup({
     return () => clearTimeout(timer);
   }, [started, currentStop, distance, stopIndex, stops.length, guideMode, voiceState]);
 
-  // SYNCHRONISED WITH THE TRAVELER: the plan picks up at the closest stop that
-  // is ahead of the one it is on. Being in Neal's Yard therefore skips the
-  // airport, the hotel and breakfast, instead of guiding back to the airport.
+  // Stop sync
   useEffect(() => {
     if (!started || !coords || !currentStop || stops.length < 2) return;
 
     const currentDistance = distanceMeters(coords, currentStop);
-    // Already standing at the stop it is guiding to: nothing to sync.
     if (Number.isFinite(currentDistance) && currentDistance <= SYNC_METERS) return;
 
     const closest = nearestStop(stops, coords);
@@ -540,8 +483,7 @@ export default function NavigationPopup({
     setStopIndex(closest.index);
   }, [started, coords, stops, stopIndex, currentStop]);
 
-  // THE DEMO WALK: every tick the pretend traveler takes a step toward the
-  // stop the plan is guiding to; at the stop it waits until the plan moves on.
+  // Demo walk
   const demoTarget = useRef(null);
   demoTarget.current = currentStop;
 
@@ -549,7 +491,6 @@ export default function NavigationPopup({
     if (!demoWalk || !started) return undefined;
 
     const timer = setInterval(() => {
-      // Stand still while the guide talks, like a visitor stopping to listen.
       if (guideModeRef.current === "audio" && voiceStateRef.current !== "idle") return;
       const target = demoTarget.current;
       if (!target) return;
@@ -579,7 +520,6 @@ export default function NavigationPopup({
       return;
     }
     if (!currentStop) return;
-    // Start a short walk before the current stop, on the way from the last one.
     setDemoCoords(pointBefore(currentStop, stops[stopIndex - 1] ?? null, DEMO_START_BEFORE_M));
     lastTalkAt.current = 0;
     lastNearbyCheck.current = { at: 0, point: null };
@@ -592,7 +532,6 @@ export default function NavigationPopup({
     setStopIndex((index) => (stops.length ? Math.min(index + 1, stops.length - 1) : 0));
   };
 
-  // The trip can be ended at any point once it has started.
   const canEndTrip = started && !!trip?.id && !isTripFinished(trip);
 
   const handleEndTrip = async (rating) => {
@@ -609,7 +548,6 @@ export default function NavigationPopup({
     setStarted(false);
     setWelcomeVisible(false);
 
-    // Opened over the home page: just close, the finished card is there.
     if (onClose) {
       onClose(finished);
       return;
@@ -618,9 +556,7 @@ export default function NavigationPopup({
     navigation.navigate("Home");
   };
 
-  // STATIC MAP OF THE PLAN + THE TRAVELER
-  // 5 decimals is about a metre, so the follow views redraw on every step instead
-  // of only every ~110 m (3 decimals), which made the map look frozen.
+  // Static map
   const userLat = coords ? Math.round(coords.lat * 100000) / 100000 : null;
   const userLng = coords ? Math.round(coords.lng * 100000) / 100000 : null;
 
@@ -628,7 +564,6 @@ export default function NavigationPopup({
   const mapModeInfo = MAP_MODES.find((mode) => mode.key === mapMode) || MAP_MODES[0];
   const heading = bearing != null && Number.isFinite(bearing) ? bearing : 0;
 
-  // Rebuilt on every position update, so the follow views move with the traveler.
   const mapUri = useMemo(
     () =>
       buildStaticMapUrl({
@@ -651,8 +586,6 @@ export default function NavigationPopup({
     });
   };
 
-  // The moment the trip starts and the first position arrives, the map starts
-  // following the traveler. A view they picked themselves is left alone.
   useEffect(() => {
     if (!started || !coords || choseView.current) return;
     if (mapMode === "plan") setMapMode("firstPerson");
@@ -666,7 +599,6 @@ export default function NavigationPopup({
     setTimelineOpen(false);
   };
 
-  // The card is a popup, so it must not touch this screen's own route params.
   const sheetNavigation = useRef({ setParams: () => {} }).current;
 
   const openTripSheet = (params = {}) => {
@@ -678,7 +610,7 @@ export default function NavigationPopup({
     openTripSheet({ openTimeline: true });
   };
 
-  // START YOUR TRIP
+  // Start trip
   const handleStartTrip = () => {
     if (!trip) {
       getTrips().then(setSavedTrips);
@@ -699,9 +631,7 @@ export default function NavigationPopup({
     await setCurrentTripId(picked.id);
   };
 
-  // ==================================================
-  // WELCOME OVERLAY
-  // ==================================================
+  // Welcome overlay
 
   const welcomeOverlay = (
     <View
@@ -712,15 +642,15 @@ export default function NavigationPopup({
         },
       ]}
     >
-      {/* BLURRED BACKGROUND */}
+      {/* Blurred background */}
 
       <BlurView intensity={45} tint="dark" style={styles.welcomeBlur} />
 
-      {/* COLOR OVERLAY */}
+      {/* Color overlay */}
 
       <View style={styles.welcomeColorOverlay} />
 
-      {/* MASCOT + TEXT */}
+      {/* Mascot */}
 
       <View
         style={[
@@ -755,7 +685,7 @@ export default function NavigationPopup({
         </Text>
       </View>
 
-      {/* START BUTTON */}
+      {/* Start button */}
 
       <Pressable
         onPress={handleStartTrip}
@@ -784,9 +714,7 @@ export default function NavigationPopup({
     </View>
   );
 
-  // ==================================================
-  // MAP CONTENT
-  // ==================================================
+  // Map content
 
   const content = (
     <View
@@ -804,7 +732,7 @@ export default function NavigationPopup({
           },
         ]}
       >
-        {/* LIVE MAP: DRAG, PINCH, AND FOLLOWS THE TRAVELER */}
+        {/* Live map */}
 
         <LiveMap
           user={userLat != null && userLng != null ? { lat: userLat, lng: userLng } : null}
@@ -814,13 +742,12 @@ export default function NavigationPopup({
           mode={mapMode}
           onReady={() => setLiveMapReady(true)}
           onFail={() => {
-            // No live map: the still picture takes over for good.
             setLiveMapFailed(true);
             setLiveMapReady(false);
           }}
         />
 
-        {/* STILL PICTURE: SHOWN UNTIL THE LIVE MAP PAINTS, AND IF IT CANNOT */}
+        {/* Static map */}
 
         {(liveMapFailed || !liveMapReady) && mapUri && !mapFailed ? (
           <Image
@@ -852,7 +779,7 @@ export default function NavigationPopup({
           onMicrophonePress={() => openTripSheet({ assistantMode: "voice" })}
         />
 
-        {/* CLOSE THE NAVIGATION POPUP */}
+        {/* Close */}
 
         <CloseX
           onPress={handleClose}
@@ -860,7 +787,7 @@ export default function NavigationPopup({
           style={styles.navClose}
         />
 
-        {/* MAP VIEW SWITCH: PLAN VIEW / FIRST PERSON / SATELLITE */}
+        {/* View switch */}
 
         {started && trip ? (
           <Pressable
@@ -880,7 +807,7 @@ export default function NavigationPopup({
           </Pressable>
         ) : null}
 
-        {/* DEMO WALK: SHOWS THE GUIDE WITHOUT MOVING (PRESENTATIONS) */}
+        {/* Demo walk */}
 
         {started && trip && stops.length ? (
           <Pressable
@@ -898,7 +825,7 @@ export default function NavigationPopup({
           </Pressable>
         ) : null}
 
-        {/* DISTANCE TO THE CURRENT STOP */}
+        {/* Distance */}
 
         {started && distance != null ? (
           <View style={styles.walkBadge}>
@@ -908,7 +835,7 @@ export default function NavigationPopup({
           </View>
         ) : null}
 
-        {/* END THE TRIP: LAST DAY OR LAST STOP */}
+        {/* End trip */}
 
         {canEndTrip ? (
           <Pressable
@@ -920,7 +847,7 @@ export default function NavigationPopup({
           </Pressable>
         ) : null}
 
-        {/* RIGHT-SWIPE PLAN PANEL */}
+        {/* Plan panel */}
 
         <TripTimelinePanel
           variant="collapsed"
@@ -932,16 +859,14 @@ export default function NavigationPopup({
           onExpand={openExpandedTimeline}
         />
 
-        {/* WELCOME OVERLAY ABOVE EVERYTHING */}
+        {/* Welcome overlay */}
 
         {welcomeVisible && welcomeOverlay}
       </View>
     </View>
   );
 
-  // ==================================================
-  // RENDER
-  // ==================================================
+  // Render
 
   return (
     <>
@@ -959,7 +884,7 @@ export default function NavigationPopup({
         </Modal>
       )}
 
-      {/* THE TRIP CARD AS A POPUP OVER THE MAP, NOT A NEW PAGE */}
+      {/* Trip card */}
 
       {tripSheet ? (
         <TripModal
@@ -978,7 +903,7 @@ export default function NavigationPopup({
         />
       ) : null}
 
-      {/* TRIP POPUP, ONLY WHEN THERE IS NO TRIP TO GUIDE */}
+      {/* Trip popup */}
 
       <TripPopup
         visible={tripPopupVisible}
@@ -987,7 +912,7 @@ export default function NavigationPopup({
         onSelect={handlePickTrip}
       />
 
-      {/* STAR REVIEW AFTER ENDING THE TRIP */}
+      {/* Review */}
 
       <EndTripReview
         visible={reviewVisible}

@@ -162,9 +162,7 @@ export default function LoginScreen({ navigation }) {
     }
   };
 
-  // ==================================================
   // UI
-  // ==================================================
 
   return (
     <ImageBackground
@@ -175,15 +173,11 @@ export default function LoginScreen({ navigation }) {
     resizeMode: "cover",
   }}
     >
-      {/* ==================================================
-          OVERLAY
-      ================================================== */}
+      {/* Overlay */}
 
       <View style={styles.overlay} />
 
-      {/* ==================================================
-          KEYBOARD
-      ================================================== */}
+      {/* Keyboard */}
 
       <KeyboardAvoidingView
         style={styles.container}
@@ -194,9 +188,7 @@ export default function LoginScreen({ navigation }) {
         }
       >
         
-          {/* ==================================================
-              CONTENT
-          ================================================== */}
+          {/* Content */}
 
           <View
             style={[
@@ -208,9 +200,7 @@ export default function LoginScreen({ navigation }) {
               },
             ]}
           >
-            {/* ==================================================
-                HEADER
-            ================================================== */}
+            {/* Header */}
 
             <View
               style={[
@@ -223,9 +213,7 @@ export default function LoginScreen({ navigation }) {
               <HelloText animated={false} />
             </View>
 
-            {/* ==================================================
-                TITLE
-            ================================================== */}
+            {/* Title */}
 
             <Text
               style={[
@@ -239,15 +227,11 @@ export default function LoginScreen({ navigation }) {
               Login
             </Text>
 
-            {/* ==================================================
-                FORM
-            ================================================== */}
+            {/* Form */}
 
             <View style={styles.content}>
 
-              {/* ==================================================
-                  EMAIL
-              ================================================== */}
+              {/* Email */}
 
               <Text
                 style={[
@@ -283,9 +267,7 @@ export default function LoginScreen({ navigation }) {
                 autoCorrect={false}
               />
 
-              {/* ==================================================
-                  PASSWORD
-              ================================================== */}
+              {/* Password */}
 
               <Text
                 style={[
@@ -352,9 +334,7 @@ export default function LoginScreen({ navigation }) {
                 </TouchableOpacity>
               </View>
 
-              {/* ==================================================
-                  FORGOT PASSWORD
-              ================================================== */}
+              {/* Forgot password */}
 
               <TouchableOpacity
                 style={{
@@ -375,9 +355,7 @@ export default function LoginScreen({ navigation }) {
                 </Text>
               </TouchableOpacity>
 
-              {/* ==================================================
-                  LOGIN BUTTON
-              ================================================== */}
+              {/* Login button */}
 
               <TouchableOpacity
                 style={[
@@ -405,9 +383,7 @@ export default function LoginScreen({ navigation }) {
                 </Text>
               </TouchableOpacity>
 
-              {/* ==================================================
-                  OR
-              ================================================== */}
+              {/* Or */}
 
               <View
                 style={[
@@ -453,9 +429,7 @@ export default function LoginScreen({ navigation }) {
                 />
               </View>
 
-              {/* ==================================================
-                  GOOGLE
-              ================================================== */}
+              {/* Google */}
 
               <TouchableOpacity
                 style={[
@@ -495,9 +469,7 @@ export default function LoginScreen({ navigation }) {
                 )}
               </TouchableOpacity>
 
-              {/* ==================================================
-                  REGISTER
-              ================================================== */}
+              {/* Register */}
 
               <View
                 style={[

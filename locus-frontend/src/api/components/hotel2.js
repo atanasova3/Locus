@@ -108,7 +108,7 @@ export default function Hotel2Popup({
             showsVerticalScrollIndicator={false}
           >
 
-          {/* ACCOMMODATION TYPES */}
+          {/* Accommodation types */}
 
           <View style={[styles.grid, { rowGap: layout.gridRowGap }]}>
             {types.map((type) => (
@@ -146,7 +146,7 @@ export default function Hotel2Popup({
             ))}
           </View>
 
-          {/* DIVIDER */}
+          {/* Divider */}
 
           <View
             style={[
@@ -159,7 +159,7 @@ export default function Hotel2Popup({
             ]}
           />
 
-          {/* STEP 1 - RATING */}
+          {/* Rating */}
 
           {step === 1 ? (
             <>
@@ -222,7 +222,7 @@ export default function Hotel2Popup({
             </>
           ) : (
 
-            /* STEP 2 - FILTERS */
+            // Filters
 
             <>
               <Text
@@ -291,7 +291,7 @@ export default function Hotel2Popup({
             </>
           )}
 
-          {/* STEP INDICATOR */}
+          {/* Step indicator */}
 
           <TouchableOpacity
             style={[
@@ -311,7 +311,7 @@ export default function Hotel2Popup({
             </Text>
           </TouchableOpacity>
 
-          {/* NEXT BUTTON */}
+          {/* Next button */}
 
           <TouchableOpacity
           onPress={handleSelect}

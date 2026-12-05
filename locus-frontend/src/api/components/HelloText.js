@@ -20,9 +20,7 @@ export default function HelloText({ animated = true }) {
     subtitleMarginTop,
   } = getHelloTextLayoutMetrics(width, height);
 
-  // ==================================================
-  // ANIMATION VALUES
-  // ==================================================
+  // Animation values
 
   const titleOpacity = useRef(
     new Animated.Value(animated ? 0 : 1)
@@ -48,9 +46,7 @@ export default function HelloText({ animated = true }) {
     new Animated.Value(animated ? 20 : 0)
   ).current;
 
-  // ==================================================
-  // ANIMATION
-  // ==================================================
+  // Animation
 
   useEffect(() => {
     if (!animated) {
@@ -67,7 +63,7 @@ export default function HelloText({ animated = true }) {
     }
 
     Animated.parallel([
-      // WELCOME TO
+      // Welcome
       Animated.parallel([
         Animated.timing(titleOpacity, {
           toValue: 1,
@@ -82,7 +78,7 @@ export default function HelloText({ animated = true }) {
         }),
       ]),
 
-      // LOGO
+      // Logo
       Animated.parallel([
         Animated.timing(logoOpacity, {
           toValue: 1,
@@ -97,7 +93,7 @@ export default function HelloText({ animated = true }) {
         }),
       ]),
 
-      // SUBTITLE
+      // Subtitle
       Animated.parallel([
         Animated.timing(subtitleOpacity, {
           toValue: 1,
@@ -114,9 +110,7 @@ export default function HelloText({ animated = true }) {
     ]).start();
   }, [animated]);
 
-  // ==================================================
   // UI
-  // ==================================================
 
   return (
     <View
@@ -128,9 +122,7 @@ export default function HelloText({ animated = true }) {
       ]}
     >
 
-      {/* ==============================================
-          WELCOME TO
-      ============================================== */}
+      {/* Welcome */}
 
       <Animated.Text
         style={[
@@ -151,9 +143,7 @@ export default function HelloText({ animated = true }) {
         Welcome to
       </Animated.Text>
 
-      {/* ==============================================
-          LOGO
-      ============================================== */}
+      {/* Logo */}
 
       <Animated.Image
         source={require("./photos/Logoo.png")}
@@ -176,9 +166,7 @@ export default function HelloText({ animated = true }) {
         ]}
       />
 
-      {/* ==============================================
-          SUBTITLE
-      ============================================== */}
+      {/* Subtitle */}
 
       <Animated.Text
         style={[

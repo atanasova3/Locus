@@ -161,7 +161,7 @@ export default function Step6({ onNext, transport }) {
 
   return (
     <SafeAreaView style={styles.content}>
-      {/* HEADER */}
+      {/* Header */}
       <Text style={[styles.step, { fontSize: layout.stepFontSize }]}>
         Step 6:
       </Text>
@@ -190,8 +190,6 @@ export default function Step6({ onNext, transport }) {
         How are you getting there and back?
       </Text>
 
-      {/* PADDING ON BOTH PLATFORMS: "height" SETS AN EXPLICIT HEIGHT, WHICH
-          COLLAPSES THE FORM TO NOTHING INSIDE A MODAL ON ANDROID. */}
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           style={styles.scroll}
@@ -200,7 +198,7 @@ export default function Step6({ onNext, transport }) {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          {/* ORIGIN */}
+          {/* Origin */}
           <Text style={[styles.sectionTitle, { fontSize: layout.sectionTitleFontSize }]}>
             Where are you travelling from?
           </Text>
@@ -224,7 +222,7 @@ export default function Step6({ onNext, transport }) {
             maxLength={120}
           />
 
-          {/* OUTBOUND */}
+          {/* Outbound */}
           <JourneyBlock
             title="Getting there"
             label={`Departs ${mode || "home"}`}
@@ -234,7 +232,7 @@ export default function Step6({ onNext, transport }) {
             layout={layout}
           />
 
-          {/* RETURN */}
+          {/* Return */}
           <JourneyBlock
             title="Getting back"
             label="Departs"
@@ -244,7 +242,7 @@ export default function Step6({ onNext, transport }) {
             layout={layout}
           />
 
-          {/* EXTRA */}
+          {/* Extra */}
           <Text style={[styles.sectionTitle, { fontSize: layout.sectionTitleFontSize }]}>
             Anything else we should know?
           </Text>
@@ -280,7 +278,7 @@ export default function Step6({ onNext, transport }) {
           />
         </ScrollView>
 
-        {/* SAVE */}
+        {/* Save */}
         <Pressable
           style={[
             styles.saveButton,

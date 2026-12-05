@@ -6,28 +6,20 @@ const PREFERRED_MODELS = (process.env.LLM_MODEL_PREFERRED || "")
   .map((m) => m.trim())
   .filter(Boolean);
 
-// Chat answers need to feel quick, so they draw from their own pool of fast
-// models and never sleep between attempts. Trip generation keeps the big pool.
 const CHAT_MODELS = (process.env.LLM_MODEL_CHAT || "")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
 
-// Paid models (OpenRouter credits) answer a full day in 4-12s for well under a
-// cent and are not rate-limited like the free pool, so they go first and every
-// day is planned at the same time. Leave LLM_MODEL_PAID empty to use only the
-// free models.
+// Paid models
 const PAID_MODELS = (process.env.LLM_MODEL_PAID || "")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
-// Loki's answers: chosen in a side-by-side test for correct, natural Bulgarian
-// and English answers in about a second. Falls back to LLM_MODEL_PAID.
 const PAID_CHAT_MODELS = (process.env.LLM_MODEL_PAID_CHAT || "")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
-// The tour guide only retells facts it is given, so a cheap, quick model is enough.
 const PAID_GUIDE_MODELS = (process.env.LLM_MODEL_PAID_GUIDE || "")
   .split(",")
   .map((m) => m.trim())
@@ -37,9 +29,7 @@ const isPaid = (model) =>
   PAID_CHAT_MODELS.includes(model) ||
   PAID_GUIDE_MODELS.includes(model);
 
-// Spending guard: what the paid models cost today is added up from OpenRouter's
-// own usage report, and once it passes the daily cap only free models are used
-// until the next day (UTC). The total lives in memory, so a restart resets it.
+// Spend limit
 const PAID_DAILY_LIMIT_USD = Number(process.env.LLM_PAID_DAILY_LIMIT_USD) || 0.5;
 const spend = { day: "", usd: 0, warned: "" };
 
@@ -58,7 +48,6 @@ function recordSpend(model, usage) {
   spend.usd += cost;
 }
 
-// The paid models that may still be used today, in their configured order.
 function activePaid(models = PAID_MODELS) {
   rollSpendDay();
   if (spend.usd < PAID_DAILY_LIMIT_USD) return models;
@@ -75,27 +64,17 @@ const PAID_IDLE_MS = 20000;
 const PAID_ATTEMPT_TIMEOUT_MS = 60000;
 const PAID_RACE_STAGGER_MS = 25000;
 
-// One day per request: a detailed day is 11-14 described items and two days in
-// one answer get cut off (finish_reason=length) even at 24k tokens. Free models
-// cost no credits, only the daily free-request allowance, so parallel single
-// days are the reliable way.
 const CHUNK_DAYS = 1;
 const TOKENS_PER_ATTEMPT = [16000, 16000, 24000, 32000];
 const IDLE_TIMEOUT_MS = 25000;
 const ATTEMPT_TIMEOUT_MS = 100000;
 const TRIP_DEADLINE_MS = 300000;
 
-// A day is planned by racing two models instead of waiting out one stalled
-// answer after another: the second starts when the first has been silent for a
-// while, and whichever writes a usable day first ends the wait.
+// Model race
 const RACE_STAGGER_MS = 15000;
 const MAX_PARALLEL_ATTEMPTS = 2;
-// Most free models answer a small prompt but stall on a full day of plan, so a
-// silent one is dropped early and the next model gets its turn.
 const PARALLEL_ATTEMPT_TIMEOUT_MS = 55000;
-// The two models that write full days are worth waiting for.
 const PROVEN_ATTEMPT_TIMEOUT_MS = 90000;
-// The home base is a two-field JSON answer, so it belongs to the fast pool.
 const BASE_IDLE_MS = 15000;
 const BASE_TIMEOUT_MS = 30000;
 
@@ -278,8 +257,6 @@ function extractJson(text) {
   }
 }
 
-// Close a JSON object that the model stopped writing in the middle of, so the
-// complete items in it are still usable.
 function repairJson(body) {
   for (let cutIndex = body.length; cutIndex > 1; cutIndex = body.lastIndexOf("},{", cutIndex - 4)) {
     if (cutIndex === -1) return null;
@@ -289,7 +266,6 @@ function repairJson(body) {
     try {
       return JSON.parse(closed);
     } catch (e) {
-      // try a shorter cut
     }
   }
   return null;
@@ -321,12 +297,6 @@ function closeContainers(text) {
   return out;
 }
 
-// Free providers rate-limit, hang or retire a slug without warning, so the day
-// planner walks through the widest pool it can: the configured models first and
-// then the free models that answered fastest when this list was last checked.
-// Tool-only models are left out because they reject a plain prompt.
-// Ordered by what actually wrote a full day (11+ described items) in testing:
-// the ultra model and the Baidu flash model both finish in ~40s.
 const FALLBACK_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b:free",
   "~recursive/flint-latest:free",
@@ -338,17 +308,12 @@ const FALLBACK_MODELS = [
   "liquid/lfm-3-1.7b:free",
 ];
 
-// The configured LLM_MODEL may be an auto-router (openrouter/free) that picks
-// an unpredictable, often hanging model, so it is only used when no preferred
-// model is configured.
 const TRIP_MODEL_POOL = (() => {
   const pool = PREFERRED_MODELS.length ? PREFERRED_MODELS : [MODEL].filter(Boolean);
   const seeded = [...pool, ...CHAT_MODELS, ...FALLBACK_MODELS];
   return [...new Set(seeded)].filter((m) => !/toolcall/i.test(m));
 })();
 
-// These two wrote a full day (11-21 described items) in testing, so every day
-// starts with them and only falls back to the rest of the pool afterwards.
 const PROVEN_DAY_MODELS = [
   "baidu/ernie-5.5-flash-preview:free",
   "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -359,7 +324,6 @@ const DAY_MODELS = [
   ...TRIP_MODEL_POOL.filter((m) => !PROVEN_DAY_MODELS.includes(m)),
 ];
 
-// The pool has more slugs than one day is allowed to spend time on.
 const ATTEMPTS = Math.min(DAY_MODELS.length, 6);
 
 function modelForAttempt(attempt) {
@@ -372,7 +336,6 @@ async function callModel(prompt, maxTokens, attempt = 1, options = {}) {
     : modelForAttempt(attempt);
   const idleMs = options.idleMs || (isPaid(attemptModel) ? PAID_IDLE_MS : IDLE_TIMEOUT_MS);
   const hardMs = options.hardMs || ATTEMPT_TIMEOUT_MS;
-  // Paid models answer fastest with no hidden reasoning at all.
   const reasoning =
     options.reasoning === undefined && isPaid(attemptModel)
       ? { enabled: false }
@@ -384,10 +347,8 @@ async function callModel(prompt, maxTokens, attempt = 1, options = {}) {
   const controller = new AbortController();
   let idleTimer = null;
   let timedOut = null;
-  // Declared outside the try so a timed-out attempt can still salvage what arrived.
   let content = "";
 
-  // Any byte from the model restarts the idle clock; silence means it is hung.
   const armIdle = () => {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
@@ -427,8 +388,6 @@ async function callModel(prompt, maxTokens, attempt = 1, options = {}) {
         messages: [{ role: "user", content: prompt }],
         max_tokens: maxTokens,
         temperature: 0.2,
-        // Reasoning models otherwise spend the whole output budget thinking and
-        // the JSON answer gets cut off (finish_reason=length) before the day is written.
         ...(reasoning === null ? {} : { reasoning: reasoning || { effort: "low" } }),
         ...(options.json === false ? {} : { response_format: { type: "json_object" } }),
         ...(isPaid(attemptModel) ? { usage: { include: true } } : {}),
@@ -439,12 +398,7 @@ async function callModel(prompt, maxTokens, attempt = 1, options = {}) {
     if (!res.ok) {
       const text = await res.text();
       const error = new Error(`LLM error ${res.status}: ${text.slice(0, 500)}`);
-      // A used-up free daily quota resets on its own; retrying only burns requests.
       error.quotaExhausted = /per-day|per day|free-models-per-day/i.test(text);
-      // Free model slugs get retired and rejected with 404/400 while other models
-      // in the pool still work, so an unavailable model moves on to the next one.
-      // 402 means the credits ran out: the paid model is skipped and the free
-      // pool takes over.
       error.modelUnavailable =
         !error.quotaExhausted &&
         (res.status === 404 ||
@@ -460,7 +414,6 @@ async function callModel(prompt, maxTokens, attempt = 1, options = {}) {
 
     const type = res.headers.get("content-type") || "";
 
-    // Some providers ignore stream:true and answer with a single JSON body.
     if (!type.includes("text/event-stream")) {
       armIdle();
       const data = await res.json();
@@ -539,8 +492,6 @@ ${profileLines(a)}
 
 Respond ONLY with a raw JSON object, no markdown: {"base":"City, Region, Country","hotelArea":"neighbourhood and why it fits"}`;
 
-  // Short answer, so the models that answer a day reliably go first and the
-  // rest of the pool backs them up when they are rate-limited.
   const baseModels = [
     ...new Set([...activePaid(), ...PROVEN_DAY_MODELS, ...CHAT_MODELS, ...TRIP_MODEL_POOL]),
   ];
@@ -578,8 +529,6 @@ function usableDays(json, from, to) {
   return days.length >= expected ? days : null;
 }
 
-// Recover whole days out of an answer that was cut off mid-way: a half-written
-// day is worse than retrying, so every salvaged day needs most of its items.
 function salvageDays(text, from, to) {
   try {
     const days = usableDays(extractJson(text), from, to);
@@ -599,8 +548,6 @@ async function runDayAttempt(prompt, from, to, attempt, expectedDays, state, mod
   try {
     const out = await callModel(prompt, tokens, attempt, {
       models,
-      // Two models are in flight at once, so a stalled one releases its slot
-      // early instead of holding the whole trip until the global deadline.
       hardMs: isPaid(model)
         ? PAID_ATTEMPT_TIMEOUT_MS
         : PROVEN_DAY_MODELS.includes(model)
@@ -632,7 +579,6 @@ async function runDayAttempt(prompt, from, to, attempt, expectedDays, state, mod
   } catch (e) {
     state.lastError = e;
 
-    // A slow model may still have written usable days before it was cut off.
     const salvaged = e.partial ? salvageDays(e.partial, from, to) : null;
     if (salvaged) {
       const items = salvaged.reduce((n, d) => n + d.items.length, 0);
@@ -655,8 +601,6 @@ async function generateDayRange(a, base, from, to, offset = 0, deadlineAt = Infi
   const expectedDays = to - from + 1;
   const state = { fallback: null, lastError: null };
 
-  // Days are planned one at a time, so they share the same order and no
-  // rotation is needed; offset is kept for callers that want to shift it.
   const freeModels = offset
     ? DAY_MODELS.map((_, i) => DAY_MODELS[(i + offset) % DAY_MODELS.length])
     : DAY_MODELS;
@@ -671,7 +615,7 @@ async function generateDayRange(a, base, from, to, offset = 0, deadlineAt = Infi
   const start = () => {
     const attempt = nextAttempt++;
     const running = runDayAttempt(prompt, from, to, attempt, expectedDays, state, models, attempts);
-    running.catch(() => {}); // observed through the race below
+    running.catch(() => {});
     inflight.set(attempt, running);
   };
 
@@ -688,8 +632,6 @@ async function generateDayRange(a, base, from, to, offset = 0, deadlineAt = Infi
     const outcome = await Promise.race([
       ...pending,
       new Promise((resolve) => {
-        // A paid model is given longer before a second one joins the race,
-        // since it rarely stalls.
         const stagger = [...inflight.keys()].every((n) => isPaid(modelOf(n)))
           ? PAID_RACE_STAGGER_MS
           : RACE_STAGGER_MS;
@@ -698,7 +640,6 @@ async function generateDayRange(a, base, from, to, offset = 0, deadlineAt = Infi
       }),
     ]);
 
-    // The first usable day ends the wait.
     if (outcome.days) return outcome.days;
 
     if (outcome.attempt) inflight.delete(outcome.attempt);
@@ -710,15 +651,10 @@ async function generateDayRange(a, base, from, to, offset = 0, deadlineAt = Infi
       !(outcome.error && outcome.error.retryable === false);
 
     if (canStartAnother) {
-      // Free providers reject with a short-lived 429 while their pool is busy,
-      // and the per-minute allowance needs a pause before the retry.
       if (outcome.error && !outcome.error.timeout) {
-        // A used-up daily quota does not reset on a retry, but a request still in
-        // flight may yet answer, so stop starting new ones instead of breaking.
         if (outcome.error.quotaExhausted) {
           nextAttempt = attempts + 1;
         } else if (!isPaid(modelOf(nextAttempt))) {
-          // The shared per-minute allowance needs most of a minute to recover.
           await new Promise((r) => setTimeout(r, 20000));
         }
       }
@@ -746,16 +682,9 @@ async function generateTrip(answers) {
     ranges.push([from, Math.min(from + CHUNK_DAYS - 1, totalDays)]);
   }
 
-  // One day at a time: the free pool is limited per minute across every user of
-  // the provider, and a burst of parallel full-day requests only earns 429s.
-  // Each day still races two models, so a single stalled one cannot block it.
-  // Each day gets its own slice of the time budget, so one stubborn day cannot
-  // eat the minutes the other days need.
   const perDayMs = Math.max(85000, Math.floor(TRIP_DEADLINE_MS / ranges.length) - 15000);
   const tripDeadlineAt = Date.now() + TRIP_DEADLINE_MS;
   const planDays = async () => {
-    // Paid models have no shared per-minute limit, so every day is planned at
-    // once and the whole trip takes about as long as its slowest day.
     if (activePaid().length) {
       return Promise.all(
         ranges.map(([from, to]) => generateDayRange(answers, base, from, to, 0, tripDeadlineAt))
@@ -770,7 +699,6 @@ async function generateTrip(answers) {
     return planned;
   };
   const allDays = planDays();
-  // Never let a single hung request hold the screen for minutes.
   const deadline = new Promise((_, reject) => {
     const timer = setTimeout(() => {
       const error = new Error(
@@ -781,7 +709,7 @@ async function generateTrip(answers) {
     }, TRIP_DEADLINE_MS);
     timer.unref?.();
   });
-  allDays.catch(() => {}); // the deadline may win the race; do not leak a rejection
+  allDays.catch(() => {});
 
   let batches;
   try {
@@ -809,7 +737,6 @@ async function generateTrip(answers) {
   const letters = ["S", "M", "T", "W", "T", "F", "S"];
   const start = answers.checkIn ? new Date(answers.checkIn + "T00:00:00") : new Date();
 
-  // Towns in the plan: the home base city plus any day-trip towns the model named.
   const baseCity = (base || "").split(" - hotel area")[0].split(",")[0].trim();
   const towns = [];
   [baseCity, ...days.map((d) => d.town)].forEach((name) => {
@@ -841,16 +768,12 @@ async function generateTrip(answers) {
   return trip;
 }
 
-// ----------------------------------------------------------------
-// TRIP CHAT: answer questions about a plan, or rewrite it on request.
-// ----------------------------------------------------------------
+// Trip chat
 
 const ASK_TOKENS = 900;
 const ASK_WORDS = 90;
 const EDIT_TOKENS = [8000, 8000, 12000];
 const CHAT_ATTEMPTS = 3;
-// Answers are short, so a silent model can be dropped quickly instead of
-// holding the traveler for the 25s/100s used by trip generation.
 const CHAT_IDLE_TIMEOUT_MS = 12000;
 const CHAT_HARD_TIMEOUT_MS = 45000;
 const EDIT_IDLE_TIMEOUT_MS = 20000;
@@ -883,12 +806,8 @@ function historyLines(history) {
     .join("\n");
 }
 
-// The plan Loki answers from. The descriptions hold the restaurant names,
-// dishes, prices and travel minutes, so they are kept (trimmed); coordinates
-// are dropped because nobody asks for them.
 const DESCRIPTION_CHARS = 220;
 
-// "07:30 PM" -> minutes after midnight (1170); null when it is not a time.
 function minutesOf(time) {
   const m = /^\s*(\d{1,2})[:.](\d{2})\s*([AaPp])?\.?[Mm]?\.?\s*$/.exec(String(time || ""));
   if (!m) return null;
@@ -900,8 +819,6 @@ function minutesOf(time) {
   return hours * 60 + minutes;
 }
 
-// The plan is shown to Loki on a 24-hour clock, so he can compare it with the
-// time right now without AM/PM mistakes.
 function clock24(time) {
   const total = minutesOf(time);
   if (total === null) return String(time || "");
@@ -926,7 +843,6 @@ function planDetail(trip) {
   return `${trip?.title || "Trip"} - ${trip?.destination || ""}\n${days.join("\n")}`;
 }
 
-// The trip day that is "today" on the traveler's clock, or 0 outside the trip.
 function todayIndex(trip, now) {
   const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(now || ""));
   const checkIn = trip?.answers?.checkIn;
@@ -937,16 +853,12 @@ function todayIndex(trip, now) {
   return day >= 1 && day <= total ? day : 0;
 }
 
-// The traveler's own answers (budget, who is travelling, what to avoid) help
-// Loki tailor suggestions that are not in the plan.
 function travelerLines(trip) {
   const a = trip?.answers;
   if (!a || typeof a !== "object") return "";
   return profileLines(a);
 }
 
-// Where the traveler is in the trip right now, from the phone's local clock,
-// so "what's next?" and "what are we doing tomorrow?" get a real answer.
 function nowLine(trip, now) {
   const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(now || ""));
   if (!match) return "";
@@ -971,8 +883,6 @@ function nowLine(trip, now) {
   return line;
 }
 
-// What the traveler should be doing at this minute and what comes after it,
-// worked out here because models misread the clock surprisingly often.
 function currentAndNext(day, nowMinutes) {
   const items = (Array.isArray(day?.items) ? day.items : [])
     .map((it) => ({ at: minutesOf(it.time), it }))
@@ -999,13 +909,8 @@ function currentAndNext(day, nowMinutes) {
   return ` ${parts.join(" ")}`;
 }
 
-// Weather is only relevant to some questions. Putting it in every prompt made
-// Loki recap the forecast before answering everything, so it is added only when
-// the traveler asks about weather, clothing or packing.
 const WEATHER_QUESTION =
   /\b(weather|forecast|rain|rainy|raining|snow|snowing|sunny|cloudy|overcast|temperature|degrees|warm|cold|chilly|freezing|wind|windy|humid|heat|heatwave|wear|wearing|jacket|coat|umbrella|pack|packing|dress|layers)\b/i;
-// Cyrillic letters are not "word" characters for \b, so Bulgarian stems are
-// matched on their own.
 const WEATHER_QUESTION_BG =
   /(времето|прогноз|дъжд|вали|валеж|сняг|слънч|облач|температур|градус|топло|горещ|жега|студ|хладно|вятър|ветр|влажн|облека|облича|обуя|обувки|яке|палто|чадър|багаж|опаков|какво да взем)/i;
 
@@ -1016,8 +921,6 @@ function wantsWeather(question) {
 
 const VOICE_WORDS = 45;
 
-// The question's own alphabet decides the reply language; leaving it to the
-// model sometimes produced English answers to Bulgarian questions.
 function replyLanguage(question) {
   if (/[\u0400-\u04FF]/.test(String(question || ""))) {
     return "The question is in Bulgarian, so the whole answer must be in natural, everyday Bulgarian.";
@@ -1025,8 +928,6 @@ function replyLanguage(question) {
   return "Reply in the language the question is written in (English if unsure).";
 }
 
-// Written answers are read on screen; spoken ones are turned into speech, so
-// they are shorter and phrased the way a person would say them.
 function styleRules(voice) {
   if (voice) {
     return `HOW TO ANSWER (this reply is read out loud by a voice):
@@ -1049,8 +950,6 @@ function askPrompt(trip, question, history, weather, { voice = false, now = "" }
   const when = nowLine(trip, now);
   const today = todayIndex(trip, now);
 
-  // Everything that stays the same for one trip comes first, so providers with
-  // prompt caching (DeepSeek, OpenAI) bill repeat questions mostly as cache hits.
   return `You are Loki, the traveler's personal trip guide.
 
 ACCURACY (most important):
@@ -1077,20 +976,14 @@ ${question}
 
 const FREE_CHAT_POOL = CHAT_MODELS.length ? CHAT_MODELS : TRIP_MODEL_POOL;
 
-// Paid models answer first (a question costs a fraction of a cent), and the
-// free pool takes over if they fail or today's spending cap is reached.
 function chatPool() {
   const paid = PAID_CHAT_MODELS.length ? PAID_CHAT_MODELS : PAID_MODELS;
   return [...new Set([...activePaid(paid), ...FREE_CHAT_POOL])];
 }
 
 async function askLoki({ trip, message, history = [], onDelta, voice = false, now = "" }) {
-  // Live weather makes "what will the weather be, what should I wear" answerable;
-  // it is cached per destination and only fetched for questions that need it.
   const weather = wantsWeather(message) ? await weatherForTrip(trip, todayIndex(trip, now)) : "";
   const prompt = askPrompt(trip, message, history, weather, { voice, now });
-  // Answers are plain text (and spoken in voice mode), so markdown emphasis or
-  // headings that slip through are dropped before they reach the app.
   const plain = (text) => String(text || "").replace(/[*#_`]+/g, "");
   const onPlainDelta = onDelta ? (chunk) => {
     const clean = plain(chunk);
@@ -1107,10 +1000,6 @@ async function askLoki({ trip, message, history = [], onDelta, voice = false, no
       const out = await callModel(prompt, ASK_TOKENS, attempt, {
         models: pool,
         json: false,
-        // Hidden reasoning is what made short answers take 10-15s; without it
-        // the same free models answer in 1-3s.
-        // Tested: even "low" reasoning made spoken answers 3-5s slower and no
-        // more accurate than the precomputed "now / next" facts in the prompt.
         reasoning: { enabled: false },
         idleMs: CHAT_IDLE_TIMEOUT_MS,
         hardMs: CHAT_HARD_TIMEOUT_MS,
@@ -1123,12 +1012,8 @@ async function askLoki({ trip, message, history = [], onDelta, voice = false, no
     } catch (e) {
       lastError = e;
       console.error(`LOKI ASK ATTEMPT ${attempt}/${tries} via ${model} failed:`, e.message);
-      // The model already wrote part of an answer, so keep that instead of
-      // throwing it away and making the traveler wait for another model.
       if (e.partial && plain(e.partial).trim()) return { answer: plain(e.partial).trim() };
       if (e.quotaExhausted) break;
-      // No sleep here on purpose: free models answer 429 often, and a next-model
-      // retry should cost a few hundred milliseconds, not 2.5-5 seconds.
     }
   }
 
@@ -1144,9 +1029,6 @@ async function askLoki({ trip, message, history = [], onDelta, voice = false, no
   throw lastError;
 }
 
-// The model only sends back the days whose schedule changes; everything else is
-// kept exactly as the traveler had it. Rewriting a whole 13-day plan was both
-// very slow and easy for a free model to truncate, which is why edits failed.
 function applyDayEdits(json, original) {
   const changes = Array.isArray(json?.days) ? json.days : [];
   if (!Array.isArray(original?.days) || !original.days.length) return null;
@@ -1187,8 +1069,6 @@ async function chatAboutTrip({ trip, message, mode = "ask", history = [], now = 
   const question = String(message).trim();
   const editing = mode === "edit";
 
-  // Questions never rewrite the plan, so they take the fast path: a compact
-  // plan, a short plain-text answer and the quick model pool.
   if (!editing) return askLoki({ trip, message: question, history, now });
 
   const plan = JSON.stringify(compactTrip(trip));
@@ -1275,9 +1155,7 @@ function chatAboutTripStream({ trip, message, history = [], onDelta, voice = fal
   return askLoki({ trip, message: String(message).trim(), history, onDelta, voice, now });
 }
 
-// ----------------------------------------------------------------
-// TOUR GUIDE: short spoken pieces written from facts the guide service found.
-// ----------------------------------------------------------------
+// Tour guide
 
 async function writeGuideText(prompt, maxTokens = 400) {
   const paid = PAID_GUIDE_MODELS.length ? PAID_GUIDE_MODELS : PAID_CHAT_MODELS;

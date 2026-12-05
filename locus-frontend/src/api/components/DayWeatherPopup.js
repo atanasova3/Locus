@@ -23,7 +23,6 @@ import {
 
 const styles = dayWeatherStyles;
 
-// The weather of the day that is open in the plan, on its real date and place.
 export default function DayWeatherPopup({ visible, trip, dayId, onClose }) {
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width - 48, 420);

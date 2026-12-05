@@ -5,7 +5,7 @@ const SCRIPT_ID = "locus-google-maps";
 
 let loading = null;
 
-// Loads the Maps JavaScript API once for the whole app.
+// Maps loader
 function loadMaps() {
   if (typeof window === "undefined") return Promise.reject(new Error("Not in a browser"));
   if (window.google?.maps) return Promise.resolve(window.google.maps);
@@ -50,11 +50,6 @@ const YOU_ICON = (maps) => ({
   strokeWeight: 3,
 });
 
-/**
- * A real, draggable map that follows the traveler.
- * mode: "plan" (whole route) | "firstPerson" (tilted, turned to the heading) |
- *       "satellite" (aerial, zoomed on the traveler).
- */
 export default function LiveMap({
   user = null,
   heading = 0,
@@ -77,7 +72,6 @@ export default function LiveMap({
   useEffect(() => {
     let cancelled = false;
 
-    // A key that is not allowed to show maps calls this instead of rendering.
     const previousFailureHandler = window.gm_authFailure;
     window.gm_authFailure = () => {
       if (!cancelled) onFail?.();
@@ -117,11 +111,10 @@ export default function LiveMap({
       you.current = null;
       map.current = null;
     };
-    // The map is created once; everything else is updated by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // VIEW: map type, tilt, heading and zoom, plus fitting the whole plan.
+  // View
   useEffect(() => {
     const maps = window.google?.maps;
     const instance = map.current;
@@ -142,7 +135,7 @@ export default function LiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, mode, stops]);
 
-  // FOLLOW: the traveler's marker, and the camera in the follow views.
+  // Follow
   useEffect(() => {
     const maps = window.google?.maps;
     const instance = map.current;
@@ -166,7 +159,7 @@ export default function LiveMap({
     if (mode === "firstPerson") instance.setHeading(heading);
   }, [ready, user?.lat, user?.lng, heading, mode]);
 
-  // STOPS: pins for the plan, numbered, with the current one highlighted.
+  // Stops
   useEffect(() => {
     const maps = window.google?.maps;
     const instance = map.current;

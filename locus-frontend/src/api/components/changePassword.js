@@ -171,7 +171,7 @@ export default function ChangePasswordFormPopup({
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-          {/* BACK BUTTON */}
+          {/* Back button */}
 
           <Pressable
             onPress={onBack}
@@ -188,7 +188,7 @@ export default function ChangePasswordFormPopup({
             </Text>
           </Pressable>
 
-          {/* HEADING */}
+          {/* Heading */}
 
           <View
             style={[
@@ -232,7 +232,7 @@ export default function ChangePasswordFormPopup({
               </Text>
             ) : null}
 
-            {/* PASSWORD RULES */}
+            {/* Password rules */}
 
             <View style={{ marginTop: rulesSpacing }}>
               <Text
@@ -264,7 +264,7 @@ export default function ChangePasswordFormPopup({
             </View>
           </View>
 
-          {/* PASSWORD FIELDS */}
+          {/* Password fields */}
 
           <View
             style={[
@@ -275,7 +275,7 @@ export default function ChangePasswordFormPopup({
               },
             ]}
           >
-            {/* NEW PASSWORD */}
+            {/* New password */}
 
             <View style={[styles.fieldGroup, { gap: fieldGap }]}>
               <Text
@@ -296,7 +296,7 @@ export default function ChangePasswordFormPopup({
               )}
             </View>
 
-            {/* CONFIRM PASSWORD */}
+            {/* Confirm password */}
 
             <View style={[styles.fieldGroup, { gap: fieldGap }]}>
               <Text
@@ -320,7 +320,7 @@ export default function ChangePasswordFormPopup({
 
           <View style={{ height: saveSpacing }} />
 
-          {/* SAVE BUTTON */}
+          {/* Save button */}
 
           <Pressable
             onPress={handleSave}

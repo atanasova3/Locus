@@ -56,7 +56,7 @@ export default function TravelPace({ visible, onClose, onSelect }) {
           ]}
         >
 
-          {/* STEP 1 - RATING */}
+          {/* Rating */}
 
           
               <Text style={[styles.heading, { fontSize: layout.headingFontSize, marginBottom: layout.headingMarginBottom }]}>
@@ -94,7 +94,7 @@ export default function TravelPace({ visible, onClose, onSelect }) {
 ))}
             
 
-          {/* NEXT BUTTON */}
+          {/* Next button */}
 
           <TouchableOpacity
           onPress={() => {

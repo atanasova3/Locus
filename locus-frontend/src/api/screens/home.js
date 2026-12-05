@@ -53,7 +53,6 @@ export default function HomeScreen() {
   const [trips, setTrips] = useState([]);
   const [currentTrip, setCurrentTrip] = useState(null);
   const [finishedTrip, setFinishedTrip] = useState(null);
-  // The live navigation opens over the blurred home page, like the trip popup.
   const [navTrip, setNavTrip] = useState(null);
   const [tripPopup, setTripPopup] = useState({
     trip: null,
@@ -62,7 +61,7 @@ export default function HomeScreen() {
     requestId: undefined,
   });
 
-  // saved trips reloaded
+  // Reload trips
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -85,11 +84,9 @@ export default function HomeScreen() {
     }, [])
   );
 
-  // when opened a trip it makes it the current one
   const openTrip = async (trip, options = {}) => {
     if (!trip) return;
 
-    // A finished trip opens as a keepsake: cover, plan and the chat history.
     if (isTripFinished(trip)) {
       setFinishedTrip(trip);
       return;
@@ -98,7 +95,6 @@ export default function HomeScreen() {
     await setCurrentTripId(trip.id);
     setCurrentTrip(trip);
 
-    // The trip opens as a popup over the home page, not as a new screen. (za da ima zamuglqvane :)
     setTripPopup({
       trip,
       visible: true,
@@ -107,7 +103,6 @@ export default function HomeScreen() {
     });
   };
 
-  // A trip that was just created arrives here and opens as a popup over Home.
   useEffect(() => {
     const incomingTrip = route?.params?.trip;
     if (!incomingTrip) return;
@@ -116,7 +111,7 @@ export default function HomeScreen() {
     openTrip(incomingTrip);
   }, [route?.params?.trip]);
 
-  // refresh
+  // Refresh
   const closeTripPopup = () => {
     setTripPopup((previous) => ({
       ...previous,
@@ -183,9 +178,7 @@ export default function HomeScreen() {
       style={styles.background}
       resizeMode="cover"
     >
-      {/* ==================================================
-          BLUR
-      ================================================== */}
+      {/* Blur */}
 
       <BlurView
         intensity={40}
@@ -193,21 +186,15 @@ export default function HomeScreen() {
         style={styles.blur}
       />
 
-      {/* ==================================================
-          DARK OVERLAY
-      ================================================== */}
+      {/* Dark overlay */}
 
       <View style={styles.overlay} />
 
-      {/* ==================================================
-          MENU
-      ================================================== */}
+      {/* Menu */}
 
       <Menu onStartNavigation={setNavTrip} />
 
-      {/* ==================================================
-          SAFE AREA
-      ================================================== */}
+      {/* Safe area */}
 
       <SafeAreaView
         style={[
@@ -220,9 +207,7 @@ export default function HomeScreen() {
       >
     
 
-          {/* ==================================================
-              CONTENT CONTAINER
-          ================================================== */}
+          {/* Content */}
 
           <ScrollView
             style={[
@@ -238,9 +223,7 @@ export default function HomeScreen() {
             }}
             showsVerticalScrollIndicator={false}
           >
-            {/* ==================================================
-                HEADER
-            ================================================== */}
+            {/* Header */}
 
             <View
               style={[
@@ -250,9 +233,7 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              {/* ==================================================
-                  HERO GRADIENT
-              ================================================== */}
+              {/* Hero gradient */}
 
               <LinearGradient
                 colors={[
@@ -274,9 +255,7 @@ export default function HomeScreen() {
                 ]}
               />
 
-              {/* ==================================================
-                  HERO CONTENT
-              ================================================== */}
+              {/* Hero content */}
 
               <View
                 style={[
@@ -286,9 +265,7 @@ export default function HomeScreen() {
                   },
                 ]}
               >
-                {/* ==================================================
-                    LOKI
-                ================================================== */}
+                {/* Loki */}
 
                 <View
                   style={[
@@ -312,9 +289,7 @@ export default function HomeScreen() {
                   />
                 </View>
 
-                {/* ==================================================
-                    SPEECH BUBBLE
-                ================================================== */}
+                {/* Speech bubble */}
 
                 <View
                   style={[
@@ -360,9 +335,7 @@ export default function HomeScreen() {
                   </Text>
                 </View>
 
-                {/* ==================================================
-                    PROFILE
-                ================================================== */}
+                {/* Profile */}
 
                 <TouchableOpacity
                  onPress={() => setmyProfileVisible(true)}
@@ -385,9 +358,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* ==================================================
-                  CURRENT TRIP
-              ================================================== */}
+              {/* Current trip */}
 
               <LinearGradient
                 colors={[
@@ -464,9 +435,7 @@ export default function HomeScreen() {
                   </View>
                 </View>
 
-                {/* ==================================================
-                    EDIT
-                ================================================== */}
+                {/* Edit */}
 
                 <TouchableOpacity
                   onPress={() => {
@@ -492,9 +461,7 @@ export default function HomeScreen() {
                   />
                 </TouchableOpacity>
 
-                {/* ==================================================
-                    NEXT
-                ================================================== */}
+                {/* Next */}
 
                               <TouchableOpacity
                 onPress={() => setPickTripPopupVisible(true)}
@@ -528,9 +495,7 @@ export default function HomeScreen() {
               </LinearGradient>
             </View>
 
-            {/* ==================================================
-                MY TRIPS
-            ================================================== */}
+            {/* My trips */}
 
             <Text
               style={[
@@ -544,9 +509,7 @@ export default function HomeScreen() {
               My trips
             </Text>
 
-            {/* ==================================================
-                ADD TRIP
-            ================================================== */}
+            {/* Add trip */}
 
             <View
               style={{
@@ -571,9 +534,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* ==================================================
-                ADD TRIP CARD
-            ================================================== */}
+            {/* Add trip */}
 <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -629,7 +590,7 @@ export default function HomeScreen() {
   />
 )}
 
-      {/* TRIP POPUP OVER THE BLURRED HOME PAGE */}
+      {/* Trip popup */}
       {tripPopup.trip && (
         <TripModal
           key={`${tripPopup.trip.id}-${tripPopup.requestId ?? ""}`}
@@ -646,7 +607,7 @@ export default function HomeScreen() {
         />
       )}
 
-      {/* FINISHED TRIP KEEPSAKE */}
+      {/* Finished trip */}
 
       {finishedTrip && (
         <FinishedTripModal
@@ -656,7 +617,7 @@ export default function HomeScreen() {
         />
       )}
 
-      {/* LIVE NAVIGATION OVER THE BLURRED HOME PAGE */}
+      {/* Navigation */}
 
       {navTrip && (
         <NavigationPopup

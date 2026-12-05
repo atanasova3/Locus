@@ -132,10 +132,8 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     speakingTextMarginTop,
   } = getTripLayoutMetrics(width, height);
 
-  // The plan lives in state so an edit from the chat can replace it in place.
   const [trip, setTrip] = useState(initialTrip ?? null);
 
-  // Opened from another screen (the map) without the trip in its params.
   useEffect(() => {
     if (initialTrip) return undefined;
     let cancelled = false;
@@ -172,7 +170,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   const chatScrollRef = useRef(null);
   const handledAssistantRequest = useRef(null);
 
-  // An edit can drop the day the traveler was looking at.
   useEffect(() => {
     if (!trip?.days?.length) return;
     if (!trip.days.some((d) => d.id === selectedDay)) {
@@ -180,7 +177,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
   }, [trip, selectedDay]);
 
-  // The chat belongs to the trip, so a finished trip can show it on the home page.
   const tripRef = useRef(trip);
   const loadedHistoryFor = useRef(null);
 
@@ -209,7 +205,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     new Animated.Value(assistantMinHeight)
   ).current;
 
-  // fixed cuts
   const { panelCollapsedHeight, assistantCollapsedHeight } = (() => {
     if (!contentHeight || !calendarHeight) {
       return {
@@ -244,20 +239,14 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
   const wave1 = useRef(new Animated.Value(0)).current;
   const wave2 = useRef(new Animated.Value(0)).current;
 
-  // ==================================================
-  // SPEAKING WITH LOKI: TALK, AND HE ANSWERS OUT LOUD
-  // ==================================================
+  // Voice chat
 
-  // idle | listening | recording | thinking | speaking
   const [voiceStatus, setVoiceStatus] = useState("idle");
   const [voiceAnswer, setVoiceAnswer] = useState("");
   const [voiceError, setVoiceError] = useState("");
   const voicePlayer = useAudioPlayer(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  // Bumped whenever voice mode closes, so a speech file that is still being
-  // fetched cannot start playing after the traveler has closed the popup.
   const voiceRequestRef = useRef(0);
-  // Ends the web recording early when the traveler taps the mic again.
   const stopWebRecordingRef = useRef(null);
 
   useEffect(() => {
@@ -276,9 +265,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     setVoiceStatus("speaking");
 
     try {
-      // Recording leaves the phone in a "play and record" session, where sound
-      // goes to the earpiece and is effectively silent. Reset it to playback
-      // before the answer is spoken.
       await setAudioModeAsync({
         allowsRecording: false,
         playsInSilentMode: true,
@@ -286,14 +272,11 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
       }).catch(() => {});
 
       const audioUrl = await fetchSpeechUrl(text);
-      // The popup was closed while the voice was being generated: stay silent.
       if (voiceRequestRef.current !== requestId) return;
 
       voicePlayer.replace({ uri: audioUrl });
       voicePlayer.play();
 
-      // A remote MP3 ignores play() until it has buffered, so keep starting it
-      // until it is really running instead of trusting the first call.
       for (let attempt = 0; attempt < 20; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         if (voiceRequestRef.current !== requestId) return;
@@ -337,7 +320,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
         trip,
         message: asked,
         history,
-        // Spoken answers are shorter and phrased the way a person talks.
         voice: true,
         onDelta: (chunk) => {
           answer += chunk;
@@ -360,9 +342,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
   };
 
-  // WEB: one tap listens and asks. PHONE: tap to record, tap again to send.
   const startVoiceTurn = async () => {
-    // A second tap while listening sends what was said straight away.
     if (voiceStatus === "listening") {
       stopWebRecordingRef.current?.();
       return;
@@ -378,7 +358,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
 
       try {
         const question = await listenOnWeb();
-        // The popup was closed while listening: drop the question.
         if (voiceRequestRef.current !== turn) return;
         await askByVoice(question);
       } catch (err) {
@@ -424,10 +403,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
   };
 
-  // WEB: record until the traveler stops talking and let the server transcribe
-  // it (it recognises Bulgarian and English on its own). The browser's built-in
-  // recognition only understands the browser's language, so it is kept as the
-  // fallback for when recording or the server's speech-to-text is unavailable.
   const listenOnWeb = async () => {
     if (!browserCanRecord()) return listenInBrowser();
 
@@ -455,13 +430,11 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
   };
 
-  // Stops an answer that is still being read out when a new question starts.
   const setVoicePlayerIdle = () => {
     voiceRequestRef.current += 1;
     try {
       voicePlayer.pause();
     } catch (err) {
-      // The player may not have a source yet.
     }
   };
 
@@ -476,16 +449,12 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
             ? "Speaking with Loki"
             : "Tap the microphone to ask";
 
-  // Opening Loki in voice mode starts the conversation straight away.
   useEffect(() => {
     if (!voiceMode) {
-      // Leaving voice mode must silence Loki immediately, including a reply
-      // that was still being synthesized when the popup closed.
       voiceRequestRef.current += 1;
       try {
         voicePlayer.pause();
       } catch (err) {
-        // The player can already be released while the screen unmounts.
       }
       stopWebRecordingRef.current?.();
       if (voiceStatus === "recording") {
@@ -502,7 +471,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceMode]);
 
-  // OPEN AI CHAT
+  // Open chat
   const openChat = () => {
     if (chatOpen || timelineOpen) return;
 
@@ -522,7 +491,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }).start();
   };
 
-  // CLOSE AI CHAT
+  // Close chat
   const closeChat = () => {
     Keyboard.dismiss();
     setVoiceMode(false);
@@ -537,7 +506,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     });
   };
 
-  // OPEN TIMELINE
+  // Open timeline
   const openTimeline = () => {
     if (timelineOpen || chatOpen) return;
 
@@ -556,7 +525,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }).start();
   };
 
-  // CLOSE TIMELINE
+  // Close timeline
   const closeTimeline = () => {
     Animated.timing(timelineHeight, {
       toValue: panelCollapsedHeight,
@@ -568,7 +537,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     });
   };
 
-  // OPEN THE TIMELINE WHEN THE SCREEN WAS OPENED FOR IT
   useEffect(() => {
     if (!route?.params?.openTimeline) return;
     if (!trip || contentHeight === 0 || calendarHeight === 0) return;
@@ -633,7 +601,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     timelineHeight,
   ]);
 
-  // SEND MESSAGE: ask a question, or edit the plan in "edit" mode
+  // Send message
   const sendMessage = async () => {
     const text = message.trim();
     if (!text || sending) return;
@@ -655,8 +623,6 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     setMessage("");
     setSending(true);
 
-    // A question is answered live: the bubble fills in as Loki writes, so there
-    // is something on screen after about a second instead of a spinner.
     if (mode === "ask") {
       const answerId = `${Date.now()}-assistant`;
       let answer = "";
@@ -708,13 +674,11 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
       const result = await chatAboutTrip({ trip, message: text, mode, history });
 
       if (mode === "edit" && result.trip) {
-        // Keep the saved trip in sync with the edited plan.
         const updatedTrip = trip?.id
           ? await saveTrip({ ...trip, ...result.trip, id: trip.id })
           : result.trip;
 
         setTrip(updatedTrip);
-        // Show the rewritten plan instead of leaving the chat covering it.
         closeChat();
       }
 
@@ -744,7 +708,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
     }
   };
 
-  // VOICE MODE ANIMATIONS
+  // Voice animations
   useEffect(() => {
     if (!voiceMode) {
       wave1.stopAnimation();
@@ -806,7 +770,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
           },
         ]}
       >
-        {/* BLURRED SCREEN BEHIND THE POPUP */}
+        {/* Blur */}
         <BlurView
           intensity={55}
           tint="dark"
@@ -835,7 +799,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
             },
           ]}
         >
-          {/* CLOSE MODAL */}
+          {/* Close modal */}
           <Pressable
             style={[
               styles.close,
@@ -864,7 +828,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
               setContentHeight(event.nativeEvent.layout.height);
             }}
           >
-            {/* CALENDAR - ALWAYS VISIBLE */}
+            {/* Calendar */}
             <View
               onLayout={(event) => {
                 setCalendarHeight(event.nativeEvent.layout.height);
@@ -880,7 +844,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
               />
             </View>
 
-            {/* EXPANDING TIMELINE */}
+            {/* Expanding timeline */}
             {!chatOpen && (
               <Pressable
                 onPress={openTimeline}
@@ -1007,7 +971,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
               </Pressable>
             )}
 
-            {/* WEATHER AND TIPS */}
+            {/* Weather, tips */}
             {!chatOpen && !timelineOpen && (
               <View
                 style={[
@@ -1078,7 +1042,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
               </View>
             )}
 
-            {/* EXPANDING LOKI ASSISTANT */}
+            {/* Loki assistant */}
             {!timelineOpen && (
               <Pressable
                 onPress={openChat}
@@ -1100,7 +1064,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                     },
                   ]}
                 >
-                  {/* COLLAPSED MESSAGE */}
+                  {/* Collapsed message */}
                   {!chatOpen && (
                     <View
                       style={[
@@ -1134,10 +1098,10 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                     </View>
                   )}
 
-                  {/* EXPANDED CHAT */}
+                  {/* Expanded chat */}
                   {chatOpen && (
                     <>
-                      {/* BACK BUTTON */}
+                      {/* Back button */}
                       <Pressable
                         onPress={() => {
                           if (voiceMode) {
@@ -1162,7 +1126,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                         />
                       </Pressable>
 
-                      {/* VOICE MODE */}
+                      {/* Voice mode */}
                       {voiceMode && (
                         <View
                           style={[
@@ -1182,7 +1146,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                               },
                             ]}
                           >
-                            {/* LEFT SEMICIRCLE WAVES */}
+                            {/* Left waves */}
                             {[0, 1].map((item) => {
                               const wave = item === 0 ? wave1 : wave2;
 
@@ -1228,7 +1192,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                               );
                             })}
 
-                            {/* RIGHT SEMICIRCLE WAVES */}
+                            {/* Right waves */}
                             {[0, 1].map((item) => {
                               const wave = item === 0 ? wave1 : wave2;
 
@@ -1275,7 +1239,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                               );
                             })}
 
-                            {/* MICROPHONE CIRCLE: TAP TO TALK */}
+                            {/* Microphone */}
                             <Pressable
                               onPress={startVoiceTurn}
                               style={[
@@ -1295,7 +1259,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                             </Pressable>
                           </View>
 
-                          {/* SPEAKING TEXT */}
+                          {/* Speaking text */}
                           <Text
                             style={[
                               styles.speakingText,
@@ -1308,7 +1272,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                             {voiceLabel}
                           </Text>
 
-                          {/* WHAT LOKI ANSWERED */}
+                          {/* Answer */}
                           {voiceAnswer ? (
                             <Text
                               numberOfLines={5}
@@ -1328,7 +1292,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                         </View>
                       )}
 
-                      {/* WHAT WENT WRONG WITH THE VOICE */}
+                      {/* Voice error */}
                       {voiceMode && voiceError ? (
                         <Text
                           style={[
@@ -1346,7 +1310,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                         </Text>
                       ) : null}
 
-                      {/* CHAT HISTORY */}
+                      {/* Chat history */}
                       {!voiceMode && (
                         <ScrollView
                           ref={chatScrollRef}
@@ -1363,7 +1327,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                           showsVerticalScrollIndicator={false}
                           keyboardShouldPersistTaps="handled"
                         >
-                          {/* LOKI WELCOME MESSAGE */}
+                          {/* Welcome message */}
                           <View
                             style={[
                               styles.chatBubble,
@@ -1408,7 +1372,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                             </Text>
                           )}
 
-                          {/* USER AND LOKI MESSAGES */}
+                          {/* Messages */}
                           {chatMessages.map((item) => (
                             <View
                               key={item.id}
@@ -1467,7 +1431,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                         </ScrollView>
                       )}
 
-                      {/* QUICK ACTIONS */}
+                      {/* Quick actions */}
                       {!voiceMode && (
                         <View
                           style={[
@@ -1554,7 +1518,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                     </>
                   )}
 
-                  {/* LOKI - ALWAYS INSIDE THE SECOND RECTANGLE */}
+                  {/* Loki */}
                   <View
                     style={[
                       styles.mascot,
@@ -1578,7 +1542,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                     />
                   </View>
 
-                  {/* INPUT - ALWAYS INSIDE THE SECOND RECTANGLE */}
+                  {/* Input */}
                   <View
                     style={[
                       styles.inputContainer,
@@ -1626,7 +1590,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
         </LinearGradient>
       </View>
 
-      {/* THE WEATHER OF THE DAY THAT IS OPEN IN THE PLAN */}
+      {/* Weather */}
       <DayWeatherPopup
         visible={weatherOpen}
         trip={trip}

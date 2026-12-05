@@ -18,10 +18,6 @@ function stopFrom(raw) {
   };
 }
 
-// One endpoint for every moment of the walk:
-// - "leg":     a new stop is next (where to, how far, a teaser)
-// - "nearby":  something notable is close to the traveler (or nothing: text null)
-// - "arrived": the story of the stop the traveler is standing at
 exports.narrate = async (req, res) => {
   const body = req.body || {};
   const stop = stopFrom(body.stop);

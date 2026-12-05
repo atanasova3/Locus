@@ -25,7 +25,6 @@ import {
 const styles = finishedTripStyles;
 const STARS = [1, 2, 3, 4, 5];
 
-// A finished trip opens as a keepsake: cover photo, the plan, then the chat.
 export default function FinishedTripModal({ visible, trip, onClose }) {
   const { width, height } = useWindowDimensions();
 
@@ -76,7 +75,7 @@ export default function FinishedTripModal({ visible, trip, onClose }) {
             { width: cardWidth, height: cardHeight, borderRadius: 30 },
           ]}
         >
-          {/* COVER PHOTO */}
+          {/* Cover photo */}
 
           <View style={[styles.cover, { height: coverHeight }]}>
             <Image
@@ -104,7 +103,7 @@ export default function FinishedTripModal({ visible, trip, onClose }) {
             </View>
           </View>
 
-          {/* RATING */}
+          {/* Rating */}
 
           <View style={styles.ratingRow}>
             <Text style={styles.finishedLabel}>Trip finished</Text>
@@ -121,7 +120,7 @@ export default function FinishedTripModal({ visible, trip, onClose }) {
             </View>
           </View>
 
-          {/* THE PLAN */}
+          {/* Plan */}
 
           <View style={styles.planBox}>
             <Text style={styles.boxTitle}>The plan</Text>
@@ -160,7 +159,7 @@ export default function FinishedTripModal({ visible, trip, onClose }) {
             )}
           </View>
 
-          {/* THE CHAT */}
+          {/* Chat */}
 
           <View style={[styles.chatBox, { marginTop: 12 }]}>
             <Text style={styles.boxTitle}>Chat with Loki</Text>

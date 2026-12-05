@@ -21,8 +21,6 @@ export default function GeneratingTrip() {
   const layout = getGeneratingLayoutMetrics(width, height);
   const navigation = useNavigation();
   const { params } = useRoute();
-  // Set when the plan could not be made; the screen then offers a retry
-  // instead of dropping the traveler back to the form.
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -32,7 +30,7 @@ export default function GeneratingTrip() {
     new Animated.Value(0.3),
   ]).current;
 
-  // DOTS ANIMATION
+  // Dots animation
   useEffect(() => {
     const animations = dots.map((dot, index) =>
       Animated.loop(
@@ -61,7 +59,7 @@ export default function GeneratingTrip() {
     };
   }, [dots]);
 
-  // ASK THE AI FOR THE TRIP, THEN GO TO START TRIP
+  // Generate trip
   useEffect(() => {
     let cancelled = false;
 
@@ -74,7 +72,6 @@ export default function GeneratingTrip() {
         }
         console.log("TRIP RECEIVED:", trip?.title);
 
-        // SAVE THE NEW TRIP
         const savedTrip = await saveTrip({
           ...trip,
           answers: params?.answers || {},
@@ -120,7 +117,7 @@ export default function GeneratingTrip() {
             },
           ]}
         >
-          {/* ROBOT ILLUSTRATION */}
+          {/* Robot illustration */}
           <View
             style={[
               generatingStyles.illustrationContainer,
@@ -140,7 +137,7 @@ export default function GeneratingTrip() {
             />
           </View>
 
-          {/* GENERATING MESSAGE */}
+          {/* Generating message */}
           <Text
             style={[
               generatingStyles.message,
@@ -179,7 +176,7 @@ export default function GeneratingTrip() {
               </Pressable>
             </View>
           ) : (
-            // ANIMATED DOTS
+            // Dots
           <View
             style={[
               generatingStyles.dots,

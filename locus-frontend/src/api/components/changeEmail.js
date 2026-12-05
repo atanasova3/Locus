@@ -135,7 +135,7 @@ export default function ChangeEmailPopup({
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-          {/* BACK BUTTON */}
+          {/* Back button */}
 
           <Pressable
             onPress={onBack}
@@ -152,7 +152,7 @@ export default function ChangeEmailPopup({
             </Text>
           </Pressable>
 
-          {/* HEADING */}
+          {/* Heading */}
 
           <View
             style={[
@@ -184,7 +184,7 @@ export default function ChangeEmailPopup({
             </Text>
           ) : null}
 
-          {/* PASSWORD FIELDS */}
+          {/* Password fields */}
 
           <View
             style={[
@@ -207,7 +207,7 @@ export default function ChangeEmailPopup({
 
           <View style={{ height: saveSpacing }} />
 
-          {/* SAVE BUTTON */}
+          {/* Save button */}
 
           <Pressable
             onPress={handleSave}

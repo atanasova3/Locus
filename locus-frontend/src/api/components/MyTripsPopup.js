@@ -37,7 +37,6 @@ export default function MyTripsPopup({
   const [selectedTrip, setSelectedTrip] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // The saved trips are the ones the Home page shows, so the history matches it.
   useEffect(() => {
     if (!visible) return undefined;
 
@@ -62,7 +61,6 @@ export default function MyTripsPopup({
   const handleCardPress = (trip) => {
     if (!trip) return;
 
-    // A finished trip opens as the same keepsake card it has on the Home page.
     if (isTripFinished(trip)) {
       setSelectedTrip(trip);
       return;
@@ -82,7 +80,7 @@ export default function MyTripsPopup({
         onRequestClose={onClose}
       >
         <View style={[styles.overlay, styles.overlayTint]}>
-          {/* BLURRED BACKGROUND */}
+          {/* Blurred background */}
           <BlurView
             intensity={35}
             tint="dark"
@@ -122,7 +120,7 @@ export default function MyTripsPopup({
                 },
               ]}
             >
-              {/* BACK TO PROFILE */}
+              {/* Back */}
               <Pressable
                 onPress={onBack || onClose}
                 style={[
@@ -146,7 +144,7 @@ export default function MyTripsPopup({
                 </Text>
               </Pressable>
 
-              {/* TITLE */}
+              {/* Title */}
               <View
                 style={[
                   styles.titleContainer,
@@ -165,7 +163,7 @@ export default function MyTripsPopup({
                 <View style={styles.titleLine} />
               </View>
 
-              {/* SAVED TRIP CARDS + ADD TRIP CARD */}
+              {/* Trip cards */}
               <View
                 style={[
                   styles.cardsContainer,
@@ -175,7 +173,7 @@ export default function MyTripsPopup({
                   },
                 ]}
               >
-                {/* DOT INDICATORS */}
+                {/* Dot indicators */}
                 <View
                   style={[
                     styles.dots,
@@ -242,7 +240,7 @@ export default function MyTripsPopup({
         </View>
       </Modal>
 
-      {/* THE KEEPSAKE OF A FINISHED TRIP */}
+      {/* Finished trip */}
 
       {selectedTrip && (
         <FinishedTripModal

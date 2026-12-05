@@ -50,7 +50,6 @@ export default function MyProfile({ visible, onClose }) {
   const [myTripsVisible, setMyTripsVisible] = useState(false);
   const [panelContentHeight, setPanelContentHeight] = useState(0);
 
-  // The account that is signed in on this device.
   const [profile, setProfile] = useState({ name: "", email: "" });
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -224,7 +223,7 @@ export default function MyProfile({ visible, onClose }) {
     console.log(`${label} pressed`);
   };
 
-  // SECTION TITLE
+  // Section title
   const SectionTitle = ({ children }) => (
     <View
       style={[
@@ -251,7 +250,7 @@ export default function MyProfile({ visible, onClose }) {
     </View>
   );
 
-  // SETTINGS ROW
+  // Settings row
   const SettingsRow = ({
     label,
     value,
@@ -356,7 +355,7 @@ export default function MyProfile({ visible, onClose }) {
       <View style={styles.modalRoot}>
         <View style={styles.overlay} />
 
-        {/* CLOSE WHEN TAPPING OUTSIDE */}
+        {/* Backdrop */}
         <Pressable
           style={styles.outsideTap}
           onPress={closeProfile}
@@ -374,7 +373,6 @@ export default function MyProfile({ visible, onClose }) {
             },
           ]}
         >
-          {/* THE PANEL HAS A LIMITED HEIGHT */}
           <LinearGradient
             colors={[
               "#405D38",
@@ -397,7 +395,7 @@ export default function MyProfile({ visible, onClose }) {
               },
             ]}
           >
-            {/* SCROLL INSIDE THE PANEL */}
+            {/* Scroll */}
             <ScrollView
               style={styles.panelScroll}
               contentContainerStyle={styles.panelScrollContent}
@@ -413,7 +411,7 @@ export default function MyProfile({ visible, onClose }) {
                 );
               }}
             >
-              {/* HEADER */}
+              {/* Header */}
               <View
                 style={[
                   styles.header,
@@ -444,7 +442,7 @@ export default function MyProfile({ visible, onClose }) {
                 />
               </View>
 
-              {/* PROFILE CARD */}
+              {/* Profile card */}
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={startEditingName}
@@ -547,7 +545,7 @@ export default function MyProfile({ visible, onClose }) {
                 )}
               </TouchableOpacity>
 
-              {/* ACCOUNT */}
+              {/* Account */}
               <View style={{ marginTop: sectionGap }}>
                 <SectionTitle>Account</SectionTitle>
 
@@ -597,7 +595,7 @@ export default function MyProfile({ visible, onClose }) {
                 />
               </View>
 
-              {/* PREFERENCES */}
+              {/* Preferences */}
               <View
                 style={[
                   styles.section,
@@ -632,7 +630,7 @@ export default function MyProfile({ visible, onClose }) {
                 />
               </View>
 
-              {/* SUPPORT */}
+              {/* Support */}
               <View
                 style={[
                   styles.section,
@@ -721,7 +719,7 @@ export default function MyProfile({ visible, onClose }) {
       onBack={() => setMyTripsVisible(false)}
       onAddTrip={() => {
         setMyTripsVisible(false);
-        // Тук по-късно ще свържем създаването на нов Trip.
+        // TODO: new trip
       }}
     />
   </>

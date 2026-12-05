@@ -48,7 +48,7 @@ export default function Step4({ onClose, onNext, onBack }) {
   return (
     <SafeAreaView style={styles.content}>
 
-      {/* HEADER */}
+      {/* Header */}
       <Text style={[styles.step, { fontSize: layout.stepFontSize }]}>
         Step 4:
       </Text>
@@ -77,7 +77,7 @@ export default function Step4({ onClose, onNext, onBack }) {
         What would you like to avoid?
       </Text>
 
-      {/* OPTIONS */}
+      {/* Options */}
       <View style={styles.options}>
         {OPTIONS.map((option) => {
           const checked = selectedOptions.includes(option);
@@ -137,7 +137,7 @@ export default function Step4({ onClose, onNext, onBack }) {
         })}
       </View>
 
-      {/* NEXT */}
+      {/* Next */}
       <Pressable
         style={[
           styles.nextButton,

@@ -82,7 +82,7 @@ export default function Contacts({ visible = true, onBack }) {
         ]}
       >
 
-        {/* BACK TO PROFILE */}
+        {/* Back */}
         <TouchableOpacity
           style={styles.backButton}
           onPress={handleBack}
@@ -105,7 +105,7 @@ export default function Contacts({ visible = true, onBack }) {
         </TouchableOpacity>
 
 
-        {/* TITLE */}
+        {/* Title */}
         <Text
           style={[
             styles.title,
@@ -116,7 +116,7 @@ export default function Contacts({ visible = true, onBack }) {
         </Text>
 
 
-        {/* DIVIDER */}
+        {/* Divider */}
         <View
           style={[
             styles.divider,
@@ -125,7 +125,7 @@ export default function Contacts({ visible = true, onBack }) {
         />
 
 
-        {/* SOCIAL MEDIA */}
+        {/* Social media */}
         <View
           style={[
             styles.socialContainer,

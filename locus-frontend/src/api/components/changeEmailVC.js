@@ -73,7 +73,7 @@ export default function ChangeEmailVCPopup({
       blurRadius={12}
       style={styles.background}
     >
-      {/* DARK OVERLAY */}
+      {/* Dark overlay */}
 
       <View style={styles.darkOverlay} />
 
@@ -81,7 +81,7 @@ export default function ChangeEmailVCPopup({
         style={styles.center}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* MAIN PANEL */}
+        {/* Main panel */}
 
         <LinearGradient
           colors={[
@@ -102,7 +102,7 @@ export default function ChangeEmailVCPopup({
             },
           ]}
         >
-          {/* CONTENT */}
+          {/* Content */}
 
           <ScrollView
             style={styles.contentScroll}
@@ -111,7 +111,7 @@ export default function ChangeEmailVCPopup({
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* BACK BUTTON */}
+            {/* Back button */}
 
             <Pressable
               onPress={onBack}
@@ -128,7 +128,7 @@ export default function ChangeEmailVCPopup({
               </Text>
             </Pressable>
 
-            {/* HEADING */}
+            {/* Heading */}
 
             <View style={styles.headingContainer}>
               <Text
@@ -162,7 +162,7 @@ export default function ChangeEmailVCPopup({
               ) : null}
             </View>
 
-            {/* OTP INPUTS */}
+            {/* OTP inputs */}
 
             <Pressable
               onPress={() => inputRef.current?.focus()}
@@ -202,10 +202,10 @@ export default function ChangeEmailVCPopup({
               />
             </Pressable>
 
-            {/* BOTTOM SECTION */}
+            {/* Bottom section */}
 
             <View style={styles.bottomContainer}>
-              {/* VERIFY */}
+              {/* Verify */}
 
               <Pressable
                 onPress={handleVerify}
@@ -228,7 +228,7 @@ export default function ChangeEmailVCPopup({
                 </Text>
               </Pressable>
 
-              {/* RESEND CODE */}
+              {/* Resend code */}
 
               <Pressable
                 onPress={onResend}

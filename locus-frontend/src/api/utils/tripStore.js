@@ -4,7 +4,6 @@ import { API_BASE_URL } from "../config/api";
 
 const BASE_URL = API_BASE_URL.replace(/\/+$/, "");
 
-// Trips are kept per account, so signing in as somebody else never shows them.
 const LEGACY_TRIPS_KEY = "locus.trips";
 const LEGACY_CURRENT_KEY = "locus.currentTripId";
 
@@ -28,8 +27,6 @@ async function currentUserId() {
   return (await currentSession())?.user?.id ?? null;
 }
 
-// The trips this device saved before accounts existed have no owner yet, so they
-// are handed to the first account that opens the app.
 async function claimLegacyTrips(userId) {
   if (!userId || claimedOwners.has(userId)) return;
   claimedOwners.add(userId);
@@ -82,25 +79,18 @@ async function writeLocalTrips(trips) {
   await AsyncStorage.setItem(tripsKey, JSON.stringify(trips));
 }
 
-// Saved on the device at once, and sent to the account a moment later.
 async function writeTrips(trips) {
   await writeLocalTrips(trips);
   scheduleUpload();
 }
 
-// ----------------------------------------------------------------
-// SYNC WITH THE ACCOUNT
-// The device keeps its own copy, so trips open instantly and work offline;
-// the account (through the Locus server) holds the copy every device shares.
-// ----------------------------------------------------------------
+// Account sync
 
 const SYNC_TIMEOUT_MS = 8000;
 const UPLOAD_DELAY_MS = 1500;
 let uploadTimer = null;
 let syncing = null;
 
-// Sends this device's trips, gets back every trip of the account, and keeps
-// that merged list on the device. Returns null when offline or signed out.
 async function syncWithAccount() {
   if (syncing) return syncing;
 
@@ -128,7 +118,6 @@ async function syncWithAccount() {
       const body = await res.json();
       if (!Array.isArray(body?.trips)) return null;
 
-      // Only this account's list may be replaced, even if it signed out meanwhile.
       if ((await currentUserId()) !== session.user.id) return null;
       await writeLocalTrips(body.trips);
       return body.trips;
@@ -154,8 +143,6 @@ function scheduleUpload() {
   }, UPLOAD_DELAY_MS);
 }
 
-// Every trip of the account: from the account when it can be reached, from
-// this device otherwise.
 export async function getTrips() {
   const synced = await syncWithAccount();
   return synced ?? readTrips();
@@ -186,7 +173,6 @@ export function tripRating(trip) {
   return Math.min(5, Math.max(0, rating));
 }
 
-// Ends the trip in storage and keeps the stars the traveler gave it.
 export async function finishTrip(id, rating) {
   if (!id) return null;
 
@@ -206,7 +192,6 @@ export async function finishTrip(id, rating) {
 
   await writeTrips(trips);
 
-  // A finished trip should not stay the trip the home page is travelling.
   const { currentKey } = await ownerKeys();
   const currentId = await AsyncStorage.getItem(currentKey).catch(() => null);
   if (currentId === String(id)) {
@@ -227,7 +212,6 @@ export async function saveTrip(trip) {
   const trips = await readTrips();
   const id = trip.id || `trip-${Date.now()}`;
   const now = new Date().toISOString();
-  // updatedAt decides which copy wins when two devices changed the same trip.
   const saved = { ...trip, id, createdAt: trip.createdAt || now, updatedAt: now };
   const index = trips.findIndex((t) => t.id === id);
 
@@ -241,9 +225,7 @@ export async function saveTrip(trip) {
   return saved;
 }
 
-// ----------------------------------------------------------------
-// DISPLAY HELPERS
-// ----------------------------------------------------------------
+// Display helpers
 
 const fmtDate = (iso) => {
   if (!iso) return "";
@@ -256,7 +238,6 @@ export function tripDayCount(trip) {
   return Array.isArray(trip?.days) ? trip.days.length : 0;
 }
 
-// The trip card shows the country on top and the towns of the plan below it.
 export function tripCountryLabel(trip) {
   return (
     trip?.destination ||

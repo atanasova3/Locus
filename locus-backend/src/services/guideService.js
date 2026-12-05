@@ -3,35 +3,22 @@ const os = require("os");
 const path = require("path");
 const { writeGuideText } = require("./tripService");
 
-// ==================================================
-// THE TOUR GUIDE: what is around the traveler, and the story of each stop.
-// Facts come from Wikipedia (free, no key, real coordinates); the AI only
-// retells them the way a guide would, and every story is cached so the same
-// place is never paid for twice.
-//
-// Wikipedia allows anonymous apps only a few requests a minute, so the guide
-// asks for the list of notable places around an area once (one request gives
-// up to 500 with their coordinates), keeps it on disk, and does all matching
-// locally. Article text is fetched only when a story is about to be told.
-// ==================================================
+// Tour guide
 
 const WIKI_API = "https://en.wikipedia.org/w/api.php";
-// Wikipedia asks API clients to identify themselves with a User-Agent.
 const USER_AGENT = "Locus-travel-guide/1.0 (educational project)";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AREA_TTL_MS = 7 * DAY_MS;
-// Stories stay the same for a week, so their audio is reused too.
 const STORY_TTL_MS = 7 * DAY_MS;
 const MAX_CACHE = 500;
-// Areas are squares of about 1 km; each is indexed with the places within 3 km.
 const AREA_STEP = 0.01;
 const AREA_RADIUS_M = 3000;
 
 const CACHE_FILE = path.join(os.tmpdir(), "locus-guide-cache.json");
 
-const areaCache = new Map(); // "39.47,-0.38" -> [{ id, title, lat, lng }]
-const textCache = new Map(); // pageid -> { description, extract }
+const areaCache = new Map();
+const textCache = new Map();
 const storyCache = new Map();
 
 function remember(cache, key, value) {
@@ -45,8 +32,7 @@ function recall(cache, key, ttl) {
   return hit && Date.now() - hit.at < ttl ? hit.value : undefined;
 }
 
-// The area lists and article texts survive a server restart, so the free
-// Wikipedia allowance is spent once per city, not once per run.
+// Disk cache
 function loadDiskCache() {
   try {
     const saved = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8"));
@@ -54,7 +40,6 @@ function loadDiskCache() {
     for (const [k, v] of saved.texts || []) textCache.set(Number(k), v);
     for (const [k, v] of saved.stories || []) storyCache.set(k, v);
   } catch (e) {
-    // No cache yet.
   }
 }
 
@@ -74,9 +59,7 @@ function saveDiskCache() {
 
 loadDiskCache();
 
-// Wikipedia allows anonymous apps about one request a second. Requests are
-// therefore sent one at a time with a gap, and a 429 is answered by waiting
-// the time Wikipedia asks for (retry-after) and trying once more.
+// Rate limit
 const WIKI_GAP_MS = 1100;
 let wikiQueue = Promise.resolve();
 let wikiPausedUntil = 0;
@@ -124,7 +107,7 @@ async function wikiRequest(params) {
   }
 }
 
-// ---------- geometry ----------
+// Geometry
 
 const EARTH_RADIUS_M = 6371000;
 const toRad = (v) => (v * Math.PI) / 180;
@@ -146,8 +129,6 @@ function bearing(a, b) {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
-// "on your left" / "on your right" relative to the way the traveler walks,
-// or a compass direction when it is not known which way they face.
 function sideOf(from, to, heading) {
   const target = bearing(from, to);
   if (!Number.isFinite(heading)) {
@@ -160,7 +141,7 @@ function sideOf(from, to, heading) {
   return turn > 0 ? "on your right" : "on your left";
 }
 
-// ---------- the places around an area (one request per ~1 km square) ----------
+// Area places
 
 async function areaPlaces(point) {
   const lat = Math.round(point.lat / AREA_STEP) * AREA_STEP;
@@ -193,8 +174,6 @@ async function placesAround(point, radius = 250) {
     .sort((a, b) => a.distance - b.distance);
 }
 
-// Description and introduction of articles, fetched in one request for up
-// to 20 at a time and remembered for good.
 async function articleTexts(ids) {
   const missing = ids.filter((id) => !textCache.has(id)).slice(0, 20);
   if (missing.length) {
@@ -224,9 +203,6 @@ async function articleTexts(ids) {
   return new Map(ids.map((id) => [id, textCache.get(id)?.value || null]));
 }
 
-// A short introduction leaves the AI too little to retell (it then fills in
-// from memory), so for a stop's story the start of the article body is
-// fetched too, once, when the introduction is thin.
 async function richText(id, text) {
   if (!text || text.extract.length >= 900 || text.rich) return text;
   const data = await wiki({
@@ -244,10 +220,8 @@ async function richText(id, text) {
   return rich;
 }
 
-// ---------- matching a stop of the plan to its article ----------
+// Stop matching
 
-// Words that say nothing about which place is meant: matching an article on
-// them alone once told the story of the wrong church.
 const GENERIC_WORDS = new Set(
   ("the and visit walk walking explore tour stroll see view lunch dinner breakfast coffee break " +
     "travel metro tram bus taxi train ride back return to from at near area district old new " +
@@ -265,8 +239,7 @@ function words(text, extraGeneric = new Set()) {
     .filter((w) => w.length > 2 && !GENERIC_WORDS.has(w) && !extraGeneric.has(w));
 }
 
-// Small spelling differences between languages still count as the same word
-// (catedral / cathedral, museo / museum).
+// Fuzzy match
 function sameWord(a, b) {
   if (a === b) return true;
   if (a.length < 5 || b.length < 5) return false;
@@ -282,12 +255,9 @@ function sameWord(a, b) {
       );
     }
   }
-  // One letter apart for short words (toros is not torres), two for long ones.
   return rows[a.length][b.length] <= (Math.min(a.length, b.length) >= 7 ? 2 : 1);
 }
 
-// Words that name a kind of place, not a particular one: "museum" alone must
-// not tie a stop to whichever museum happens to be near it.
 const KIND_WORDS = new Set(
   ("museum museo museu musee museums church iglesia esglesia chiesa eglise cathedral catedral cattedrale " +
     "palace palacio palau palazzo palais tower torre torres beach playa platja spiaggia plage market mercado " +
@@ -298,12 +268,9 @@ const KIND_WORDS = new Set(
     .split(" ")
 );
 
-// Meals, coffee and getting around have no story worth looking up: the guide
-// talks about them from the plan only.
 const NO_STORY =
   /\b(lunch|dinner|breakfast|brunch|coffee|cafe|café|snack|drinks?|tapas|restaurant|bar|hotel|check[- ]?(in|out)|metro|tram|bus|taxi|train|transfer|airport|flight|arrival|arrive|departure|depart|home|rest|nap|bed)\b/i;
 
-// "Walk to Lonja de la Seda" -> "Lonja de la Seda"
 function placeName(title) {
   return String(title || "")
     .replace(/^(walk|travel|head|go|metro|tram|bus|taxi|train|ride)\s+(back\s+)?(to|towards?)\s+/i, "")
@@ -323,9 +290,6 @@ async function articleForStop(stop) {
   return article;
 }
 
-// The article of a stop: a place close to the stop whose title shares a
-// distinctive word with the stop's name (never just the city's name). The
-// texts are only fetched for the winner.
 async function findArticle(stop) {
   const point = { lat: Number(stop.lat), lng: Number(stop.lng) };
   const name = placeName(stop.title);
@@ -343,8 +307,6 @@ async function findArticle(stop) {
     const matched = have.filter((h) => wanted.some((w) => sameWord(w, h)));
     const distinctive = matched.filter((h) => !isKind(h)).length;
     const kinds = matched.length - distinctive;
-    // A name-word in common is enough; a kind-word only when the article is
-    // right at the stop, or its whole title is made of the stop's words.
     const coverage = have.length ? matched.length / have.length : 0;
     const accepted =
       distinctive > 0 ||
@@ -355,7 +317,6 @@ async function findArticle(stop) {
   const best = (await placesAround(point, 700))
     .map(judge)
     .filter((p) => p.accepted)
-    // More shared words first; a title made mostly of the stop's words wins ties.
     .sort((a, b) => b.score - a.score || b.coverage - a.coverage || a.distance - b.distance)[0];
   if (!best) return null;
 
@@ -363,7 +324,7 @@ async function findArticle(stop) {
   return text ? { ...best, ...text } : null;
 }
 
-// ---------- what the guide says ----------
+// Narration
 
 const VOICE_RULES = `Write it to be read aloud by a voice, in English: warm, lively and natural, like a real local tour guide walking next to the traveler. Plain sentences only: no lists, no markdown, no emoji, no brackets.
 Every fact you state (dates, names, numbers, materials, who built it and why) must appear in the FACTS or the plan above; add nothing from your own memory, even if you are sure. If the facts are thin, say less rather than more. Describing what the traveler can see right now is fine only when the facts mention it.
@@ -373,9 +334,6 @@ function cleanDescription(text) {
   return String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
 }
 
-/**
- * The story told on arrival at a stop of the plan.
- */
 async function arrivalStory(stop, nextStop) {
   const key = `arrive|${String(stop.title).toLowerCase()}|${Number(stop.lat).toFixed(3)},${Number(stop.lng).toFixed(3)}`;
   const cached = recall(storyCache, key, STORY_TTL_MS);
@@ -408,22 +366,16 @@ ${VOICE_RULES}`;
   return { ...story, text: `${text}${after}` };
 }
 
-/**
- * A short remark about a notable place the traveler is walking past, or null
- * when nothing worth mentioning is close (then no AI call is made at all).
- */
 async function nearbyRemark({ point, heading, told = [], skip = [], radius = 100 }) {
   const toldIds = new Set(told.map(Number));
   const skipWords = skip.flatMap((t) => words(placeName(t)));
   const close = (await placesAround(point, radius)).filter(
     (p) =>
       !toldIds.has(p.id) &&
-      // The stop it is guiding to gets its own story on arrival.
       !(skipWords.length && words(p.title).some((w) => skipWords.some((s) => sameWord(w, s))))
   );
   if (!close.length) return null;
 
-  // Up to five candidates in one request; the closest one with real content wins.
   const texts = await articleTexts(close.slice(0, 5).map((p) => p.id));
   const place = close.slice(0, 5).find((p) => texts.get(p.id)?.extract?.length > 80);
   if (!place) return null;
@@ -458,10 +410,6 @@ ${VOICE_RULES}`,
   };
 }
 
-/**
- * A short line for the start of each walk: where we are heading and a teaser
- * about the place from its Wikipedia description (no AI call needed).
- */
 async function legIntro(stop, { distance, direction } = {}) {
   const article = await articleForStop(stop).catch(() => null);
   const d = article?.description;

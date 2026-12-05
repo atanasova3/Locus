@@ -81,7 +81,7 @@ export default function TravelStyle({ visible, onClose, onSelect }) {
           ]}
         >
 
-          {/* ACCOMMODATION TYPES */}
+          {/* Accommodation types */}
 
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -121,7 +121,7 @@ export default function TravelStyle({ visible, onClose, onSelect }) {
 })}
           </ScrollView>
 
-          {/* NEXT BUTTON */}
+          {/* Next button */}
 
           <TouchableOpacity
             onPress={() => {

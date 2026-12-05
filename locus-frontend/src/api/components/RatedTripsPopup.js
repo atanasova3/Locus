@@ -26,7 +26,6 @@ const TITLES = {
   low: "Low rated places",
 };
 
-// The trips you rated at the end of a trip, best first or worst first.
 export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
   const { width, height } = useWindowDimensions();
   const layout = getMyTripsPopupLayoutMetrics(width, height);
@@ -71,7 +70,7 @@ export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
         onRequestClose={onClose}
       >
         <View style={[styles.overlay, styles.overlayTint]}>
-          {/* BLURRED BACKGROUND */}
+          {/* Blurred background */}
           <BlurView
             intensity={35}
             tint="dark"
@@ -110,7 +109,7 @@ export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
                 },
               ]}
             >
-              {/* BACK TO PROFILE */}
+              {/* Back */}
               <Pressable
                 onPress={onClose}
                 style={[styles.backButton, { gap: layout.backGap }]}
@@ -128,7 +127,7 @@ export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
                 </Text>
               </Pressable>
 
-              {/* TITLE */}
+              {/* Title */}
               <View
                 style={[
                   styles.titleContainer,
@@ -142,7 +141,7 @@ export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
                 <View style={styles.titleLine} />
               </View>
 
-              {/* RATED TRIP CARDS */}
+              {/* Rated trips */}
               <View
                 style={[
                   styles.cardsContainer,
@@ -154,7 +153,7 @@ export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
               >
                 {trips.length ? (
                   <>
-                    {/* DOT INDICATORS */}
+                    {/* Dot indicators */}
                     <View
                       style={[
                         styles.dots,
@@ -228,7 +227,7 @@ export default function RatedTripsPopup({ visible, mode = "top", onClose }) {
         </View>
       </Modal>
 
-      {/* THE KEEPSAKE OF A RATED TRIP */}
+      {/* Rated trip */}
 
       {selectedTrip && (
         <FinishedTripModal

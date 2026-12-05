@@ -6,12 +6,9 @@ const path = require("path");
 
 const ELEVENLABS_URL = "https://api.elevenlabs.io/v1/text-to-speech";
 
-// George: a pre-made voice the free plan can use through the API.
-// Library voices (Rachel and most of the old defaults) answer 402 on free plans.
+// Default voice
 const DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const MAX_TEXT = 1200;
-// A week, so a rehearsal and the real presentation reuse the same audio
-// instead of spending ElevenLabs characters twice.
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const AUDIO_DIR = path.join(os.tmpdir(), "locus-voice");
@@ -41,7 +38,6 @@ async function ensureAudioDir() {
   await fsp.mkdir(AUDIO_DIR, { recursive: true });
 }
 
-// Old narrations are useless after a while, so drop them on the way in.
 async function pruneAudioDir() {
   const now = Date.now();
   const names = await fsp.readdir(AUDIO_DIR).catch(() => []);
@@ -57,10 +53,6 @@ async function pruneAudioDir() {
   );
 }
 
-/**
- * Turns the navigation instruction into spoken audio.
- * Returns the public URL of the cached MP3.
- */
 async function synthesize(text) {
   const spoken = String(text || "").replace(/\s+/g, " ").trim();
 
@@ -112,8 +104,7 @@ async function synthesize(text) {
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
 
-    // The month's characters are used up: the app then reads with the
-    // device's own voice instead.
+    // Quota
     if (/quota_exceeded|exceeds your quota|credits? (remaining|left)|insufficient/i.test(detail)) {
       const error = new Error("The ElevenLabs characters for this month are used up.");
       error.status = 402;
@@ -170,9 +161,7 @@ async function synthesize(text) {
   return { fileName, fromCache: false };
 }
 
-// ==================================================
-// ASKING BY VOICE: SPEECH TO TEXT
-// ==================================================
+// Speech to text
 
 const ELEVENLABS_STT_URL = "https://api.elevenlabs.io/v1/speech-to-text";
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
@@ -191,10 +180,6 @@ function audioFileName(mimeType) {
   return "question.m4a";
 }
 
-/**
- * Turns a recorded question into text.
- * Returns the words the traveler said.
- */
 async function transcribe(audio, mimeType) {
   if (!apiKey()) throw noKeyError();
 
@@ -271,8 +256,6 @@ async function transcribe(audio, mimeType) {
   return text;
 }
 
-// Whoever called us can reach us again, so answer with their own origin unless
-// PUBLIC_API_URL pins a public one (tunnels, reverse proxies).
 function publicUrl(fileName, req) {
   const override = (process.env.PUBLIC_API_URL || "").trim();
   const base = override

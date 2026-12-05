@@ -120,13 +120,11 @@ export default function SideMenu({
     }
   }, [visible, panelWidth, translateX]);
 
-  // Every entry opens the page that already exists for it.
   const [profileVisible, setProfileVisible] = useState(false);
   const [contactsVisible, setContactsVisible] = useState(false);
   const [myTripsVisible, setMyTripsVisible] = useState(false);
   const [ratedMode, setRatedMode] = useState(null);
   const [ticketsVisible, setTicketsVisible] = useState(false);
-  // The chat opens as the trip card over the current page, not on a new one.
   const [tripSheet, setTripSheet] = useState(null);
   const sheetNavigation = useRef({ setParams: () => {} }).current;
 
@@ -140,7 +138,6 @@ export default function SideMenu({
     if (key === "LowRated") setRatedMode("low");
     if (key === "Tickets") setTicketsVisible(true);
 
-    // The chat lives in the trip card: open it over the current page.
     if (key === "ChatsHistory") {
       setTripSheet({ requestId: Date.now(), assistantMode: "chat" });
     }
@@ -159,7 +156,7 @@ export default function SideMenu({
     >
       <View style={styles.overlay}>
 
-        {/* BLURRED BACKGROUND */}
+        {/* Blurred background */}
         <BlurView
           intensity={35}
           tint="dark"
@@ -171,7 +168,7 @@ export default function SideMenu({
           onPress={closeMenu}
         />
 
-        {/* MENU PANEL */}
+        {/* Menu panel */}
         <Animated.View
           style={[
             styles.panel,
@@ -204,7 +201,7 @@ export default function SideMenu({
             ]}
           >
 
-            {/* MENU OPTIONS */}
+            {/* Menu options */}
             <ScrollView
               style={[
                 styles.itemsContainer,
@@ -240,7 +237,7 @@ export default function SideMenu({
               ))}
             </ScrollView>
 
-            {/* LOG OUT */}
+            {/* Log out */}
             <Pressable
               style={[
                 styles.logoutButton,
@@ -278,7 +275,7 @@ export default function SideMenu({
       </View>
     </Modal>
 
-      {/* PAGES THE SIDE MENU OPENS */}
+      {/* Pages */}
 
       <MyProfile
         visible={profileVisible}

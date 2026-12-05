@@ -64,8 +64,6 @@ export function getStepsLayoutMetrics(width, height) {
       ? 390
       : 400
     ),
-    // STEPS 4-6 ARE FORMS RATHER THAN THREE SHORT QUESTIONS: A 400 PX CARD
-    // CUTS THEM OFF, AND WITH THE KEYBOARD OPEN NOTHING IS LEFT TO TAP.
     modalFormHeight: Math.min(height - 24, isTablet ? 720 : 620),
     modalRadius: (isVerySmall ? 24 : isTablet ? 36 : 32) * scale,
     modalTopPadding,

@@ -54,14 +54,14 @@ export default function Budget({ visible, onClose, onSelect }) {
           ]}
         >
 
-          {/* BUDGET RANGE */}
+          {/* Budget range */}
 
           <View style={styles.priceLabels}>
             <Text style={[styles.priceText, { fontSize: layout.priceFontSize }]}>€200</Text>
             <Text style={[styles.priceText, { fontSize: layout.priceFontSize }]}>€10,000</Text>
           </View>
 
-          {/* SLIDER */}
+          {/* Slider */}
 
           <View style={styles.sliderContainer}>
             <Text style={[styles.currentBudget, { fontSize: layout.currentFontSize }]}>
@@ -81,7 +81,7 @@ export default function Budget({ visible, onClose, onSelect }) {
             />
           </View>
 
-          {/* SELECT BUTTON */}
+          {/* Select button */}
 
           <TouchableOpacity
           onPress={() => {

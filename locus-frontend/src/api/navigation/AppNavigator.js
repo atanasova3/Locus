@@ -48,7 +48,6 @@ function ChangeEmailFormScreen({ navigation }) {
 }
 
 export default function AppNavigator() {
-  // A session that is still stored in the device opens straight into the app.
   const [initialRoute, setInitialRoute] = useState(null);
 
   useEffect(() => {

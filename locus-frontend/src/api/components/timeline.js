@@ -17,9 +17,7 @@ export default function Timeline({
     rowGap
   );
 
-  // ==================================================
-  // RENDER
-  // ==================================================
+  // Render
 
   return (
     <View
@@ -31,9 +29,7 @@ export default function Timeline({
       ]}
     >
 
-      {/* ==================================================
-          LINE
-      ================================================== */}
+      {/* Line */}
 
       <View
         pointerEvents="none"
@@ -66,9 +62,7 @@ export default function Timeline({
         )}
       </View>
 
-      {/* ==================================================
-          POINTS
-      ================================================== */}
+      {/* Points */}
 
       {Array.from({ length: pointCount }).map((_, index) => (
         <View
@@ -101,9 +95,7 @@ export default function Timeline({
   );
 }
 
-// ==================================================
-// ACTIVE CIRCLE
-// ==================================================
+// Active circle
 
 function ActiveCircle() {
   return (
@@ -113,9 +105,7 @@ function ActiveCircle() {
   );
 }
 
-// ==================================================
-// INACTIVE CIRCLE
-// ==================================================
+// Inactive circle
 
 function InactiveCircle() {
   return (

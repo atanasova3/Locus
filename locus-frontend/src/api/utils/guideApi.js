@@ -15,12 +15,6 @@ function stopPayload(stop, trip) {
   };
 }
 
-/**
- * Asks the tour guide what to say at this moment of the walk.
- * event: "leg" (a new stop is next), "nearby" (walking past something),
- * "arrived" (standing at the stop). Resolves with { text, placeId } where
- * text is null when there is nothing worth saying.
- */
 export async function narrateGuide({ event, trip, stop, nextStop, position, heading, distance, direction, told }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GUIDE_TIMEOUT_MS);

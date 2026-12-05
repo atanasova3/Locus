@@ -1,5 +1,4 @@
-// Live weather for Loki's answers. Open-Meteo needs no key, which keeps the
-// traveler's questions like "what is the weather today" answerable.
+// Live weather
 const GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const TIMEOUT_MS = 2500;
@@ -63,10 +62,6 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-// Where the traveler actually is. The first item of the trip is usually waking
-// up at home, so taking it gave the weather of the home town; instead use the
-// day the traveler is on (or the days at the destination) and the median of
-// its stops, which ignores the airport and the odd far-away item.
 function coordsFromTrip(trip, todayIndex = 0) {
   const days = Array.isArray(trip?.days) ? trip.days : [];
   const atDestination = days.length > 2 ? days.slice(1, -1) : days;
@@ -126,7 +121,6 @@ function formatForecast(data, label) {
 
   if (Array.isArray(daily?.time)) {
     daily.time.slice(0, 7).forEach((date, i) => {
-      // Each date carries its weekday, so "tomorrow" is never matched to the wrong day.
       const tag = date === today ? " (today)" : date === tomorrow ? " (tomorrow)" : "";
       lines.push(
         `${weekday(date)} ${date}${tag}: ${Math.round(daily.temperature_2m_min[i])}-${Math.round(
@@ -145,11 +139,6 @@ function formatForecast(data, label) {
   return lines.join("\n");
 }
 
-/**
- * Returns a short live-weather block for the trip's destination, or "" when the
- * weather service is unreachable. Never throws: an answer without weather is
- * still better than no answer.
- */
 async function weatherForTrip(trip, todayIndex = 0) {
   const label = String(trip?.destination || trip?.title || "").trim();
   if (!label) return "";
@@ -157,7 +146,6 @@ async function weatherForTrip(trip, todayIndex = 0) {
   const coords = coordsFromTrip(trip, todayIndex) || (await locate(label));
   if (!coords) return "";
 
-  // Cached per place, so a day trip to another town gets its own forecast.
   const key = `${coords.lat},${coords.lng}`;
   const cached = cache.get(key);
 

@@ -70,7 +70,6 @@ export default function StartScreen() {
       }),
     ]).start(({ finished }) => {
   if (finished) {
-    // The new trip opens as a popup over the blurred Home page, not as its own screen.
     navigation.navigate("Home", { trip: params?.trip });
   }
 });

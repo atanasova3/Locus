@@ -13,12 +13,10 @@ const STARS = [1, 2, 3, 4, 5];
 export default function EndTripReview({ visible, saving = false, onClose, onSubmit }) {
   const [rating, setRating] = useState(0);
 
-  // Every time the review opens it asks again.
   useEffect(() => {
     if (visible) setRating(0);
   }, [visible]);
 
-  // Tapping the same star again clears the rating back to 0.
   const pickStar = (value) => {
     setRating((previous) => (previous === value ? 0 : value));
   };

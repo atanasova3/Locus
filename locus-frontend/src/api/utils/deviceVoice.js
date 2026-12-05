@@ -1,16 +1,11 @@
 import { Platform } from "react-native";
 import * as Speech from "expo-speech";
 
-// ==================================================
-// THE DEVICE'S OWN VOICE
-// Free and unlimited, used when ElevenLabs cannot speak (for example when the
-// month's characters are used up). English, like the rest of the guide.
-// ==================================================
+// Device voice
 
 function bestWebVoice() {
   const voices = globalThis.speechSynthesis?.getVoices?.() || [];
   const english = voices.filter((v) => /^en(-|_|$)/i.test(v.lang));
-  // Natural / neural voices sound far less robotic where the browser has them.
   return (
     english.find((v) => /natural|neural|online/i.test(v.name)) ||
     english.find((v) => /google/i.test(v.name)) ||
@@ -20,10 +15,6 @@ function bestWebVoice() {
   );
 }
 
-/**
- * Reads the text out with the device voice. Resolves when it has finished
- * (or was stopped).
- */
 export function speakWithDevice(text) {
   const words = String(text || "").trim();
   if (!words) return Promise.resolve();

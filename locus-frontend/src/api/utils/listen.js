@@ -1,13 +1,10 @@
 import { Platform } from "react-native";
 
-// ==================================================
-// LISTENING TO THE TRAVELER
-// ==================================================
+// Listening
 
 const BASE64 =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-// Works the same on every platform, so no btoa / Buffer difference bites us.
 function toBase64(bytes) {
   let out = "";
 
@@ -41,10 +38,6 @@ const BROWSER_ERRORS = {
   aborted: "",
 };
 
-/**
- * Listens with the browser's own speech recognition (Chrome, Edge): free and
- * instant, no key and no upload. Resolves with the words that were said.
- */
 export function listenInBrowser({ timeoutMs = 20000, language } = {}) {
   const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
@@ -77,7 +70,6 @@ export function listenInBrowser({ timeoutMs = 20000, language } = {}) {
       try {
         recognition.stop();
       } catch (error) {
-        // Already stopped: nothing to do.
       }
       finish();
     }
@@ -99,7 +91,7 @@ export function listenInBrowser({ timeoutMs = 20000, language } = {}) {
 
     recognition.onerror = (event) => {
       const message = BROWSER_ERRORS[event?.error];
-      if (message === "") return; // The traveler stopped it themselves.
+      if (message === "") return;
       settle(() =>
         reject(
           new Error(
@@ -134,15 +126,6 @@ function blobToBase64(blob) {
   return blob.arrayBuffer().then((buffer) => toBase64(new Uint8Array(buffer)));
 }
 
-/**
- * Records the question in the browser and stops by itself once the traveler
- * has finished talking, so one tap is enough, like with the browser's own
- * recognition. The recording is then transcribed on the server, which detects
- * the language by itself (the browser only understands the language it is set to).
- *
- * Returns { promise, stop }: promise resolves with { audio, mimeType };
- * stop() ends the recording early and sends what was said.
- */
 export function recordUntilSilence({
   maxMs = 15000,
   noSpeechMs = 8000,
@@ -169,7 +152,6 @@ export function recordUntilSilence({
       try {
         if (recorder && recorder.state !== "inactive") recorder.stop();
       } catch (error) {
-        // Already stopped.
       }
       cleanup();
       reject(new Error(message));
@@ -214,8 +196,7 @@ export function recordUntilSilence({
       if (recorder.state !== "inactive") recorder.stop();
     };
 
-    // Loudness meter: the first moment is used to learn the room's noise, then
-    // speech is anything clearly louder and a pause of silenceMs ends the turn.
+    // Silence detection
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
     context = new Context();
     const analyser = context.createAnalyser();
@@ -264,10 +245,6 @@ export function recordUntilSilence({
   return { promise, stop: () => stopNow() };
 }
 
-/**
- * Reads a recording the app just made and returns it as base64, ready to send
- * to the backend for speech to text.
- */
 export async function readRecordedAudio(uri) {
   if (!uri) throw new Error("Nothing was recorded. Tap the microphone and try again.");
 

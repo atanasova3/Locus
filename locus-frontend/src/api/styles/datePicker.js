@@ -27,7 +27,7 @@ export default function DatePicker({ visible, onClose, onConfirm }) {
 
   const year = month.getFullYear();
   const m = month.getMonth();
-  const offset = (new Date(year, m, 1).getDay() + 6) % 7; // week starts Monday
+  const offset = (new Date(year, m, 1).getDay() + 6) % 7;
   const count = new Date(year, m + 1, 0).getDate();
   const cells = [...Array(offset).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
 
@@ -77,7 +77,7 @@ export default function DatePicker({ visible, onClose, onConfirm }) {
 
           <Text style={s.title}>Choose your dates</Text>
 
-          {/* MONTH HEADER */}
+          {/* Month header */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <Pressable
               disabled={isCurrentMonth}
@@ -94,7 +94,7 @@ export default function DatePicker({ visible, onClose, onConfirm }) {
             </Pressable>
           </View>
 
-          {/* WEEKDAYS */}
+          {/* Weekdays */}
           <View style={{ flexDirection: "row" }}>
             {DAY_LABELS.map((d, i) => (
               <Text key={i} style={{ width: "14.285%", textAlign: "center", color: CREAM, opacity: 0.7, marginBottom: 4 }}>
@@ -103,7 +103,7 @@ export default function DatePicker({ visible, onClose, onConfirm }) {
             ))}
           </View>
 
-          {/* DAYS */}
+          {/* Days */}
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
             {cells.map((day, i) => {
               if (day === null) return <View key={`e${i}`} style={{ width: "14.285%", height: 38 }} />;

@@ -1,8 +1,6 @@
 import { requestJson } from "../utils/http";
 import { supabase } from "../utils/supabase";
 
-// Signing in through the Supabase client is what actually opens a session in the
-// app: it is stored in AsyncStorage, refreshed on its own and restored on restart.
 async function startSession({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -28,7 +26,6 @@ export async function registerUser({ username, email, password }) {
     }),
   });
 
-  // The account exists now, so open its session straight away.
   const data = await startSession({ email, password });
 
   return {
@@ -48,7 +45,6 @@ export async function loginUser({ email, password }) {
   };
 }
 
-// The signed-in account, or null when nobody is logged in.
 export async function getCurrentUser() {
   const { data } = await supabase.auth.getSession();
   return data?.session?.user ?? null;

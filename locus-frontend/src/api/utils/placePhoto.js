@@ -1,4 +1,4 @@
-// wikipedia/ wikimedia photo choosing
+// Wikimedia photos
 const cache = new Map();
 
 async function queryThumbnails(params) {

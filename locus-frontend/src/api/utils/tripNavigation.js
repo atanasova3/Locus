@@ -1,6 +1,6 @@
 const EARTH_RADIUS_M = 6371000;
 
-// STEPS THAT ARE PART OF THE ROUTINE, NOT A PLACE TO GUIDE TO
+// Routine steps
 const ROUTINE_TITLE =
   /^(wake up|go to bed|bedtime|sleep|check[- ]?in|check[- ]?out|wind down|pack(ing)?\b|leave (the )?hotel|return to (the )?hotel|breakfast at (the )?hotel)/i;
 
@@ -12,7 +12,6 @@ export function toPoint(item) {
   return { lat, lng };
 }
 
-// Every place of the plan, in chronological order, that has real coordinates.
 export function flattenTripStops(trip) {
   const days = Array.isArray(trip?.days) ? trip.days : [];
   const all = [];
@@ -96,7 +95,6 @@ export function isArrived(meters, threshold = 55) {
   return Number.isFinite(meters) && meters <= threshold;
 }
 
-// The stop of the plan that is closest to where the traveler actually is.
 export function nearestStop(stops, point) {
   if (!point || !Array.isArray(stops) || !stops.length) return null;
 
@@ -111,7 +109,7 @@ export function nearestStop(stops, point) {
   return best;
 }
 
-// LOKI'S INSTRUCTION: WHERE TO GO, AND WHAT IS AROUND IT
+// Narration
 export function buildNarration({ stop, nextStop, distance, bearing, locating = false, locationNote = "" }) {
   if (!stop) {
     return "There is no stop in this plan yet. Add a trip plan and I will guide you through it.";
@@ -157,7 +155,7 @@ export function googleMapsApiKey() {
   return process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 }
 
-// GOOGLE STATIC MAP: THE ROUTE OF THE PLAN PLUS THE TRAVELER
+// Static map
 export function buildStaticMapUrl({
   stops = [],
   user = null,
@@ -179,7 +177,7 @@ export function buildStaticMapUrl({
   const url = () => `https://maps.googleapis.com/maps/api/staticmap?${params.join("&")}`;
   const turn = Math.round((((Number(heading) || 0) % 360) + 360) % 360);
 
-  // FOLLOW MODES: THE CAMERA SITS ON THE TRAVELER, SO EVERY NEW POSITION MOVES THE MAP
+  // Follow modes
   if (mode === "firstPerson" || mode === "satellite") {
     const center = user || points[0];
     const satellite = mode === "satellite";
@@ -193,7 +191,6 @@ export function buildStaticMapUrl({
       params.push("zoom=19", "pitch=45", `heading=${turn}`);
     }
 
-    // The traveler, so it is clear where "you" are (the live map draws its own).
     if (user) {
       params.push(`markers=color:0x2F6BFF|size:mid|label:Y|${center.lat},${center.lng}`);
     }

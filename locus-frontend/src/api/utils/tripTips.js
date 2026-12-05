@@ -1,5 +1,3 @@
-// Practical tips for one day of the plan, from its own stops and its forecast.
-
 const has = (text, words) =>
   words.some((word) => String(text ?? "").toLowerCase().includes(word));
 
@@ -45,7 +43,6 @@ export function buildDayTips({ trip, day, weather } = {}) {
     add("alarm-outline", `The day starts at ${first.time} with ${first.title}.`);
   }
 
-  // Tips from the weather of that same day.
   if (weather) {
     const code = Number(weather.code);
     const rain = Number(weather.rain);
@@ -76,7 +73,6 @@ export function buildDayTips({ trip, day, weather } = {}) {
     }
   }
 
-  // Tips from the stops themselves.
   const text = items
     .map((item) => `${item.title ?? ""} ${item.description ?? ""}`)
     .join(" ");

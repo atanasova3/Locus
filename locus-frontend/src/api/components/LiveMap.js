@@ -2,11 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import MapView, { Marker, Polyline } from "react-native-maps";
 
-/**
- * A real, draggable map that follows the traveler (iOS / Android).
- * mode: "plan" (whole route) | "firstPerson" (tilted, turned to the heading) |
- *       "satellite" (aerial, zoomed on the traveler).
- */
 export default function LiveMap({
   user = null,
   heading = 0,
@@ -22,7 +17,7 @@ export default function LiveMap({
   const userLat = user?.lat;
   const userLng = user?.lng;
 
-  // CAMERA: follow the traveler, or frame the whole plan.
+  // Camera
   useEffect(() => {
     if (!ready || !map.current) return;
 
