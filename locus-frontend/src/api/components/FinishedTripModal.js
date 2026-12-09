@@ -66,10 +66,15 @@ export default function FinishedTripModal({ visible, trip, onClose }) {
         <View style={[StyleSheet.absoluteFill, styles.scrim]} />
 
         <LinearGradient
-          colors={["#405D38", "#806959", "#9C6E68", "#996C66"]}
-          locations={[0, 0.54, 0.67, 0.92]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
+          colors={[
+              "#405D38",
+              "#69674E",
+              "#806959",
+              "#9C6E68",
+            ]}
+            locations={[0, 0.38, 0.68, 1]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
           style={[
             styles.card,
             { width: cardWidth, height: cardHeight, borderRadius: 30 },

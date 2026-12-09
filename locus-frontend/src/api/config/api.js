@@ -1,8 +1,12 @@
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 
-const API_PORT = 5000;
-const FALLBACK_API_BASE_URL = "http://192.168.0.194:5000";
+const configuredApiPort = Number(process.env.EXPO_PUBLIC_API_PORT);
+const API_PORT =
+  Number.isInteger(configuredApiPort) && configuredApiPort > 0 && configuredApiPort <= 65535
+    ? configuredApiPort
+    : 5000;
+const FALLBACK_API_BASE_URL = `http://192.168.0.194:${API_PORT}`;
 
 function hostFromWeb() {
   if (Platform.OS !== "web") return "";

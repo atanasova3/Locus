@@ -62,7 +62,7 @@ const MENU_ITEMS = [
   },
   {
     title: "Galery",
-    icon: "photo-outline",
+    icon: "image-outline",
     key: "Galery",
   }
 ];

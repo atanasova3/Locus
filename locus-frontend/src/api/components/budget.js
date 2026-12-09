@@ -58,7 +58,7 @@ export default function Budget({ visible, onClose, onSelect }) {
 
           <View style={styles.priceLabels}>
             <Text style={[styles.priceText, { fontSize: layout.priceFontSize }]}>€200</Text>
-            <Text style={[styles.priceText, { fontSize: layout.priceFontSize }]}>€10,000</Text>
+            <Text style={[styles.priceText, { fontSize: layout.priceFontSize }]}>€10,000+</Text>
           </View>
 
           {/* Slider */}

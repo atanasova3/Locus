@@ -97,10 +97,15 @@ export default function DayWeatherPopup({ visible, trip, dayId, onClose }) {
         <View style={[StyleSheet.absoluteFill, styles.scrim]} />
 
         <LinearGradient
-          colors={["#405D38", "#806959", "#9C6E68"]}
-          locations={[0, 0.58, 1]}
-          start={{ x: 0.2, y: 0 }}
-          end={{ x: 0.8, y: 1 }}
+          colors={[
+              "#405D38",
+              "#69674E",
+              "#806959",
+              "#9C6E68",
+            ]}
+            locations={[0, 0.38, 0.68, 1]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
           style={[styles.card, { width: cardWidth }]}
         >
           <CloseX onPress={onClose} color="#F5F1D1" style={styles.close} />

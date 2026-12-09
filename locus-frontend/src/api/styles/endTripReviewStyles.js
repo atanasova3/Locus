@@ -13,7 +13,7 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 420,
-    borderRadius: 30,
+    borderRadius: 35,
     borderWidth: 2,
     borderColor: "#CF928A",
     backgroundColor: "#7A5E55",
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     height: 42,
-    borderRadius: 17,
+    borderRadius: 25,
     justifyContent: "center",
     alignItems: "center",
   },
