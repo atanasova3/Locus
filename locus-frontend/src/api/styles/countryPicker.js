@@ -18,7 +18,13 @@ const COUNTRIES = (
   "United Arab Emirates,United Kingdom,United States,Vietnam"
 ).split(",");
 
-export default function CountryPicker({ visible, onClose, onSelect, selected }) {
+export default function CountryPicker({
+  visible,
+  onClose,
+  onSelect,
+  selected,
+  title = "Choose your destination",
+}) {
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState("");
 
@@ -47,7 +53,7 @@ export default function CountryPicker({ visible, onClose, onSelect, selected }) 
             <Text style={s.closeText}>×</Text>
           </Pressable>
 
-          <Text style={s.title}>Choose your destination</Text>
+          <Text style={s.title}>{title}</Text>
 
           <TextInput
             value={query}

@@ -66,6 +66,22 @@ export async function changeUsername(username) {
   return data?.user ?? null;
 }
 
+export async function changeRegion(region) {
+  const selectedRegion = region.trim();
+
+  if (!selectedRegion) {
+    throw new Error("Please choose a region.");
+  }
+
+  const { data, error } = await supabase.auth.updateUser({
+    data: { region: selectedRegion },
+  });
+
+  if (error) throw error;
+
+  return data?.user ?? null;
+}
+
 export async function sendPasswordChangeVerification() {
   const { error } = await supabase.auth.reauthenticate();
 

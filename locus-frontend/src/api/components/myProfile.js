@@ -23,9 +23,11 @@ import Contacts from "../components/socialMedia";
 import myProfileStyles from "../styles/myProfileStyles";
 import { getMyProfileLayoutMetrics } from "../utils/myProfileLayout";
 import MyTripsPopup from "./MyTripsPopup";
+import CountryPicker from "../styles/countryPicker";
 import {
   changeEmail,
   changePassword,
+  changeRegion,
   changeUsername,
   getCurrentUser,
   sendEmailChangeVerification,
@@ -48,9 +50,14 @@ export default function MyProfile({ visible, onClose }) {
   const [yourGuideVisible, setYourGuideVisible] = useState(false);
   const [contactsVisible, setContactsVisible] = useState(false);
   const [myTripsVisible, setMyTripsVisible] = useState(false);
+  const [regionPickerVisible, setRegionPickerVisible] = useState(false);
   const [panelContentHeight, setPanelContentHeight] = useState(0);
 
-  const [profile, setProfile] = useState({ name: "", email: "" });
+  const [profile, setProfile] = useState({
+    name: "",
+    email: "",
+    region: "Bulgaria",
+  });
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
@@ -72,7 +79,11 @@ export default function MyProfile({ visible, onClose }) {
           user?.user_metadata?.username?.trim() ||
           (user?.email ? user.email.split("@")[0] : "");
 
-        setProfile({ name, email: user?.email || "" });
+        setProfile({
+          name,
+          email: user?.email || "",
+          region: user?.user_metadata?.region || "Bulgaria",
+        });
         setNameDraft(name);
       })
       .catch(() => {});
@@ -193,6 +204,21 @@ export default function MyProfile({ visible, onClose }) {
       Alert.alert("Could not change your name", error.message);
     } finally {
       setIsSavingName(false);
+    }
+  };
+
+  const saveRegion = async (region) => {
+    try {
+      const user = await changeRegion(region);
+      setProfile((current) => ({
+        ...current,
+        region: user?.user_metadata?.region || region,
+      }));
+    } catch (error) {
+      Alert.alert(
+        "Could not change your region",
+        error?.message || "Please try again."
+      );
     }
   };
 
@@ -563,8 +589,8 @@ export default function MyProfile({ visible, onClose }) {
 
                 <SettingsRow
                   label="Region"
-                  value="Bulgaria"
-                  onPress={() => openItem("Region")}
+                  value={profile.region}
+                  onPress={() => setRegionPickerVisible(true)}
                 />
 
                 <SettingsRow
@@ -712,6 +738,14 @@ export default function MyProfile({ visible, onClose }) {
         ) : null}
       </View>
     </Modal>
+
+    <CountryPicker
+      visible={regionPickerVisible}
+      onClose={() => setRegionPickerVisible(false)}
+      onSelect={saveRegion}
+      selected={profile.region}
+      title="Choose your region"
+    />
 
     <MyTripsPopup
       visible={myTripsVisible}
