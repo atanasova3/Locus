@@ -24,6 +24,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
+  collapsedPanelOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(62, 42, 38, 0.22)",
+  },
   handle: {
     position: "absolute",
     right: 0,
@@ -49,25 +53,20 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   planTitle: {
-    color: "#3E2A26",
+    color: "#FFF9E6",
     fontStyle: "italic",
     fontWeight: "700",
-  },
-  modeButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(245, 241, 209, 0.45)",
+    textShadowColor: "rgba(62, 42, 38, 0.55)",
+    textShadowRadius: 2,
   },
   planScroll: {
     alignSelf: "stretch",
     flex: 1,
+    marginBottom: 60,
   },
   planScrollContent: {
     paddingRight: 14,
-    paddingBottom: 58,
+    paddingBottom: 12,
   },
   stopRow: {
     flexDirection: "row",
@@ -75,7 +74,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 9,
     paddingRight: 6,
-    opacity: 0.85,
   },
   stopRowCurrent: {
     opacity: 1,
@@ -85,25 +83,29 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     flexShrink: 0,
-    backgroundColor: "rgba(62, 42, 38, 0.35)",
+    backgroundColor: "rgba(255, 249, 230, 0.68)",
   },
   stopDotDone: {
-    backgroundColor: "#3E2A26",
+    backgroundColor: "#FFF9E6",
   },
   stopDotCurrent: {
     width: 11,
     height: 11,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#3E2A26",
-    backgroundColor: "#405D38",
+    borderColor: "#FFF9E6",
+    backgroundColor: "#FFF9E6",
   },
   stopTime: {
-    color: "rgba(62, 42, 38, 0.7)",
+    color: "#FFF9E6",
+    textShadowColor: "rgba(62, 42, 38, 0.55)",
+    textShadowRadius: 2,
   },
   stopTitle: {
     flex: 1,
-    color: "#3E2A26",
+    color: "#FFF9E6",
+    textShadowColor: "rgba(62, 42, 38, 0.55)",
+    textShadowRadius: 2,
   },
   stopTitleCurrent: {
     fontWeight: "700",
@@ -115,8 +117,8 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderRadius: 20,
     borderWidth: 2,
-    borderColor: "#CF928A",
-    backgroundColor: "rgba(207, 146, 138, 0.9)",
+    borderColor: "#F5F1D1",
+    backgroundColor: "transparent",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -124,9 +126,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   expandButtonText: {
-    color: "#3E2A26",
+    color: "#FFF9E6",
     fontSize: 16,
     fontStyle: "italic",
+    textShadowColor: "rgba(62, 42, 38, 0.65)",
+    textShadowRadius: 2,
   },
 });
 

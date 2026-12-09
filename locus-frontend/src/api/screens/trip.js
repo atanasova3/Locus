@@ -856,6 +856,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                 <Animated.View
                   style={[
                     styles.pinkPanel,
+                    timelineOpen && styles.timelineReadablePanel,
                     {
                       height: timelineOpen ? timelineHeight : panelCollapsedHeight,
                       minHeight: panelCollapsedHeight,
@@ -892,14 +893,15 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                     contentContainerStyle={{
                       paddingHorizontal: 16 * scale,
                       paddingRight: 30 * scale,
-                      paddingTop: 4 * scale,
+                      paddingTop: 12 * scale,
+                      paddingBottom: 12 * scale,
                     }}
                   >
                     {currentItems.length === 0 ? (
                       <Text
                         style={{
-                          color: "#F5F1D1",
-                          fontSize: 13 * scale,
+                          color: "#FFF7DC",
+                          fontSize: Math.max(16, 17 * scale),
                         }}
                       >
                         No itinerary yet
@@ -910,7 +912,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                           key={`${item.time}-${i}`}
                           style={{
                             flexDirection: "row",
-                            marginBottom: 14 * scale,
+                            marginBottom: 18 * scale,
                           }}
                         >
                           <View
@@ -924,8 +926,8 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                                 width: 10 * scale,
                                 height: 10 * scale,
                                 borderRadius: 5 * scale,
-                                backgroundColor: "#CF928A",
-                                marginTop: 4 * scale,
+                                backgroundColor: "#E6A697",
+                                marginTop: 7 * scale,
                               }}
                             />
                             {i < currentItems.length - 1 && (
@@ -934,7 +936,7 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                                   width: 2,
                                   flex: 1,
                                   marginTop: 4 * scale,
-                                  backgroundColor: "rgba(207,146,138,0.45)",
+                                  backgroundColor: "rgba(230,166,151,0.72)",
                                 }}
                               />
                             )}
@@ -943,8 +945,9 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                           <View style={{ flex: 1 }}>
                             <Text
                               style={{
-                                color: "#F5F1D1",
-                                fontSize: 14 * scale,
+                                color: "#FFF9E6",
+                                fontSize: Math.max(18, 19 * scale),
+                                lineHeight: Math.max(24, 25 * scale),
                                 fontFamily: "Inter_700Bold",
                               }}
                             >
@@ -953,10 +956,11 @@ export function TripModal({ visible, onClose, trip: initialTrip, navigation, rou
                             {!!item.description && (
                               <Text
                                 style={{
-                                  color: "#F3DCC3",
-                                  fontSize: 12 * scale,
+                                  color: "#FFF3D8",
+                                  fontSize: Math.max(16, 17 * scale),
+                                  lineHeight: Math.max(22, 23 * scale),
                                   fontFamily: "Inter_400Regular",
-                                  marginTop: 2 * scale,
+                                  marginTop: 5 * scale,
                                 }}
                               >
                                 {item.description}

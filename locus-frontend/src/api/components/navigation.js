@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import navigationStyles from "../styles/navigationStyles";
 import { getNavigationLayoutMetrics } from "../utils/navigationLayout";
@@ -29,6 +29,15 @@ export default function NavigationOverlay({
   onMicrophonePress,
   onModeChange,
   onAdvanceStop,
+  showMapModeControl = false,
+  mapModeLabel = "Plan view",
+  mapModeIcon = "map-outline",
+  onMapModePress,
+  showDemoControl = false,
+  demoWalk = false,
+  onDemoWalkPress,
+  showEndTripControl = false,
+  onEndTripPress,
 
   // Audio guide
   speaking = false,
@@ -46,6 +55,7 @@ export default function NavigationOverlay({
   const {
     scale,
     panelHeight,
+    informationLeft,
     informationWidth,
     actionSize,
     panelRadius,
@@ -54,11 +64,13 @@ export default function NavigationOverlay({
     stopNameSize,
     modeTextSize,
     instructionTextSize,
+    instructionLineHeight,
     mascotWidth,
     mascotHeight,
     mascotRight,
     mascotTopOffset,
     stopsLeft,
+    controlsTop,
     actionsRight,
     actionsBottom,
   } = getNavigationLayoutMetrics(width, height);
@@ -98,10 +110,12 @@ export default function NavigationOverlay({
             {
               width: informationWidth,
               height: panelHeight * 0.51,
+              left: informationLeft,
               borderRadius: 25 * scale,
             },
           ]}
         >
+          <View pointerEvents="none" style={styles.informationOverlay} />
 
           {/* Mode switch */}
           <View style={styles.modeContainer}>
@@ -152,24 +166,35 @@ export default function NavigationOverlay({
           {/* Instruction */}
           {mode === "audio" ? (
             <ScrollView
-              style={{ maxHeight: instructionTextSize * 1.4 * (voiceError ? 4 : 6) }}
+              style={[
+                styles.instructionScroll,
+                { maxHeight: instructionTextSize * 1.4 * (voiceError ? 4 : 6) },
+              ]}
               showsVerticalScrollIndicator={false}
             >
-              <Text style={[styles.instructionText, { fontSize: instructionTextSize }]}>
+              <Text
+                style={[
+                  styles.instructionText,
+                  { fontSize: instructionTextSize, lineHeight: instructionLineHeight },
+                ]}
+              >
                 {instruction}
               </Text>
             </ScrollView>
           ) : (
-            <Text
-              numberOfLines={6}
-              adjustsFontSizeToFit
-              style={[
-                styles.instructionText,
-                { fontSize: instructionTextSize },
-              ]}
+            <ScrollView
+              style={styles.instructionScroll}
+              showsVerticalScrollIndicator={false}
             >
-              {instruction}
-            </Text>
+              <Text
+                style={[
+                  styles.instructionText,
+                  { fontSize: instructionTextSize, lineHeight: instructionLineHeight },
+                ]}
+              >
+                {instruction}
+              </Text>
+            </ScrollView>
           )}
 
           {/* Voice error */}
@@ -265,6 +290,65 @@ export default function NavigationOverlay({
         </View>
 
       </View>
+
+      {(showMapModeControl || showDemoControl || showEndTripControl) && (
+        <View
+          style={[
+            styles.mapControls,
+            {
+              top: controlsTop,
+              left: informationLeft,
+            },
+          ]}
+        >
+          {(showMapModeControl || showDemoControl) && (
+            <View style={styles.mapControlsRow}>
+              {showMapModeControl && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onMapModePress}
+                  style={styles.mapControl}
+                >
+                  <Ionicons
+                    name={mapModeIcon}
+                    size={15 * scale}
+                    color="#FFF9E6"
+                  />
+                  <Text style={styles.mapControlText}>{mapModeLabel}</Text>
+                </Pressable>
+              )}
+
+              {showDemoControl && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onDemoWalkPress}
+                  style={styles.mapControl}
+                >
+                  <Ionicons
+                    name={demoWalk ? "pause" : "walk-outline"}
+                    size={15 * scale}
+                    color="#FFF9E6"
+                  />
+                  <Text style={styles.mapControlText}>
+                    {demoWalk ? "Stop demo" : "Demo walk"}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {showEndTripControl && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onEndTripPress}
+              style={styles.mapControl}
+            >
+              <Ionicons name="flag-outline" size={15 * scale} color="#FFF9E6" />
+              <Text style={styles.mapControlText}>End my trip</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
 
       {/* Floating buttons */}
       <View

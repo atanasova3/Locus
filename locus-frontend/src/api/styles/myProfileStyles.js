@@ -8,7 +8,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.20)",
   },
   accountFlowOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 10,
   },
   overlay: {

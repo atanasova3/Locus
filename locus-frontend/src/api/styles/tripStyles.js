@@ -27,6 +27,9 @@ const styles = StyleSheet.create({
   timelineScroll: {
     width: "100%",
   },
+  timelineReadablePanel: {
+    backgroundColor: "rgba(46, 36, 30, 0.28)",
+  },
   timelineCloseButton: {
     position: "absolute",
     zIndex: 20,

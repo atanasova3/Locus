@@ -560,7 +560,6 @@ export default function NavigationPopup({
   const userLat = coords ? Math.round(coords.lat * 100000) / 100000 : null;
   const userLng = coords ? Math.round(coords.lng * 100000) / 100000 : null;
 
-  const following = mapMode !== "plan";
   const mapModeInfo = MAP_MODES.find((mode) => mode.key === mapMode) || MAP_MODES[0];
   const heading = bearing != null && Number.isFinite(bearing) ? bearing : 0;
 
@@ -774,6 +773,15 @@ export default function NavigationPopup({
           speaking={voiceState === "speaking"}
           voiceLoading={voiceState === "loading"}
           voiceError={voiceError}
+          showMapModeControl={started && Boolean(trip)}
+          mapModeLabel={mapModeInfo.label}
+          mapModeIcon={mapModeInfo.icon}
+          onMapModePress={toggleMapMode}
+          showDemoControl={started && Boolean(trip) && stops.length > 0}
+          demoWalk={demoWalk}
+          onDemoWalkPress={toggleDemoWalk}
+          showEndTripControl={canEndTrip}
+          onEndTripPress={() => setReviewVisible(true)}
           onCameraPress={() => console.log("Camera")}
           onChatPress={() => openTripSheet({ assistantMode: "chat" })}
           onMicrophonePress={() => openTripSheet({ assistantMode: "voice" })}
@@ -787,44 +795,6 @@ export default function NavigationPopup({
           style={styles.navClose}
         />
 
-        {/* View switch */}
-
-        {started && trip ? (
-          <Pressable
-            onPress={toggleMapMode}
-            style={[styles.mapToggle, following && styles.mapToggleActive]}
-          >
-            <Ionicons
-              name={mapModeInfo.icon}
-              size={13}
-              color={following ? "#F5F1D1" : "#405D38"}
-            />
-            <Text
-              style={[styles.mapToggleText, following && styles.mapToggleTextActive]}
-            >
-              {mapModeInfo.label}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {/* Demo walk */}
-
-        {started && trip && stops.length ? (
-          <Pressable
-            onPress={toggleDemoWalk}
-            style={[styles.mapToggle, styles.demoToggle, demoWalk && styles.mapToggleActive]}
-          >
-            <Ionicons
-              name={demoWalk ? "pause" : "walk-outline"}
-              size={13}
-              color={demoWalk ? "#F5F1D1" : "#405D38"}
-            />
-            <Text style={[styles.mapToggleText, demoWalk && styles.mapToggleTextActive]}>
-              {demoWalk ? "Stop demo" : "Demo walk"}
-            </Text>
-          </Pressable>
-        ) : null}
-
         {/* Distance */}
 
         {started && distance != null ? (
@@ -833,18 +803,6 @@ export default function NavigationPopup({
               {`${formatDistance(distance)} · ${walkMinutes(distance)} min`}
             </Text>
           </View>
-        ) : null}
-
-        {/* End trip */}
-
-        {canEndTrip ? (
-          <Pressable
-            onPress={() => setReviewVisible(true)}
-            style={styles.endTripButton}
-          >
-            <Ionicons name="flag-outline" size={13} color="#F5F1D1" />
-            <Text style={styles.endTripText}>End my trip</Text>
-          </Pressable>
         ) : null}
 
         {/* Plan panel */}

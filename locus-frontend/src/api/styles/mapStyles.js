@@ -27,10 +27,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   mapImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   mapFallback: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "#F5F1D1",
   },
   walkBadge: {
@@ -43,53 +43,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(245, 241, 209, 0.92)",
   },
   walkBadgeText: {
-    color: "#405D38",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  mapToggle: {
-    position: "absolute",
-    left: 16,
-    bottom: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: "rgba(245, 241, 209, 0.92)",
-  },
-  demoToggle: {
-    bottom: 88,
-  },
-  mapToggleActive: {
-    backgroundColor: "rgba(64, 93, 56, 0.9)",
-  },
-  mapToggleText: {
-    color: "#405D38",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  mapToggleTextActive: {
-    color: "#F5F1D1",
-  },
-  endTripButton: {
-    position: "absolute",
-    bottom: 96,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: "rgba(207, 146, 138, 0.7)",
-    backgroundColor: "rgba(64, 93, 56, 0.92)",
-    zIndex: 40,
-  },
-  endTripText: {
-    color: "#F5F1D1",
+    color: "#CF928A",
     fontSize: 12,
     fontWeight: "600",
   },
@@ -104,16 +58,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
   },
   welcomeOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     overflow: "hidden",
     zIndex: 100,
     elevation: 20,
   },
   welcomeBlur: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   welcomeColorOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(91, 65, 63, 0.65)",
     borderWidth: 1,
     borderColor: "rgba(200, 160, 145, 0.16)",

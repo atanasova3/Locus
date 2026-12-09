@@ -20,10 +20,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   coverImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   coverShade: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(62, 42, 38, 0.28)",
   },
   close: {
