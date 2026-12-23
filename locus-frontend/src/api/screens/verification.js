@@ -2,12 +2,14 @@ import React, { useState, useRef, useEffect } from "react";
 import HelloText from "../components/HelloText";
 import verificationStyles from "../styles/verificationStyles";
 import { getVerificationLayoutMetrics } from "../utils/verificationLayout";
+import { verifyRegistration, resendRegistrationCode } from "../services/authService";
 import {
   ImageBackground,
   View,
   Text,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator,
   Keyboard,
   Platform,
   useWindowDimensions,
@@ -15,12 +17,37 @@ import {
 
 const styles = verificationStyles;
 const CODE_LENGTH = 4;
+const RESEND_SECONDS = 30;
 
-export default function VerificationScreen() {
+export default function VerificationScreen({ navigation, route }) {
+  const email = route?.params?.email;
+  const password = route?.params?.password;
   const { width, height } = useWindowDimensions();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(""));
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(RESEND_SECONDS);
+  const [message, setMessage] = useState(email ? `We sent a code to ${email}` : "");
+  const [isError, setIsError] = useState(false);
   const inputs = useRef([]);
+
+  // No sign-up data
+  useEffect(() => {
+    if (!email || !password) navigation.replace("Register");
+  }, [email, password, navigation]);
+
+  // Resend countdown
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  const showMessage = (text, error = false) => {
+    setMessage(text);
+    setIsError(error);
+  };
 
   const {
     isVerySmall,
@@ -60,23 +87,23 @@ export default function VerificationScreen() {
   }, []);
 
   const handleChange = (text, index) => {
-    const digit = text.replace(/[^0-9]/g, "").slice(-1);
+    const digits = text.replace(/[^0-9]/g, "");
     const newCode = [...code];
 
-    newCode[index] = digit;
+    if (digits.length > 1) {
+      // Pasted code
+      digits.slice(0, CODE_LENGTH - index).split("").forEach((d, i) => {
+        newCode[index + i] = d;
+      });
+    } else {
+      newCode[index] = digits;
+    }
     setCode(newCode);
 
-    if (digit && index < CODE_LENGTH - 1) {
-      inputs.current[index + 1]?.focus();
-    }
+    const next = Math.min(index + Math.max(digits.length, 1), CODE_LENGTH - 1);
+    if (digits && index < CODE_LENGTH - 1) inputs.current[next]?.focus();
 
-    if (digit && index === CODE_LENGTH - 1) {
-      const fullCode = newCode.join("");
-
-      if (fullCode.length === CODE_LENGTH) {
-        console.log("CODE:", fullCode);
-      }
-    }
+    if (newCode.every(Boolean)) verifyCode(newCode.join(""));
   };
 
   const handleKeyPress = (e, index) => {
@@ -85,15 +112,47 @@ export default function VerificationScreen() {
     }
   };
 
-  const verifyCode = () => {
-    const fullCode = code.join("");
+  const verifyCode = async (value = code.join("")) => {
+    if (verifying) return;
 
-    if (fullCode.length !== CODE_LENGTH) {
-      console.log("Please enter the full code");
+    if (value.length !== CODE_LENGTH) {
+      showMessage("Please enter the full code.", true);
       return;
     }
 
-    console.log("Verifying:", fullCode);
+    Keyboard.dismiss();
+    setVerifying(true);
+    showMessage("");
+    try {
+      await verifyRegistration({ email, code: value, password });
+      navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+    } catch (error) {
+      showMessage(error.message || "Could not verify the code.", true);
+      setCode(Array(CODE_LENGTH).fill(""));
+      inputs.current[0]?.focus();
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const resendCode = async () => {
+    if (resending || cooldown > 0) return;
+
+    setResending(true);
+    try {
+      await resendRegistrationCode(email);
+      setCode(Array(CODE_LENGTH).fill(""));
+      setCooldown(RESEND_SECONDS);
+      showMessage(`A new code was sent to ${email}`);
+    } catch (error) {
+      if (error.status === 410) {
+        navigation.replace("Register");
+        return;
+      }
+      showMessage(error.message || "Could not send a new code.", true);
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -152,7 +211,8 @@ export default function VerificationScreen() {
                 onChangeText={(text) => handleChange(text, index)}
                 onKeyPress={(e) => handleKeyPress(e, index)}
                 keyboardType="number-pad"
-                maxLength={1}
+                maxLength={index === 0 ? CODE_LENGTH : 1}
+                editable={!verifying}
                 selectTextOnFocus
                 textAlign="center"
                 selectionColor="#CF928A"
@@ -180,20 +240,44 @@ export default function VerificationScreen() {
                 marginTop: buttonMarginTop,
               },
             ]}
-            onPress={verifyCode}
+            onPress={() => verifyCode()}
+            disabled={verifying}
             activeOpacity={0.8}
           >
-            <Text style={[styles.verifyText, { fontSize: buttonFontSize }]}>Verify</Text>
+            {verifying ? (
+              <ActivityIndicator color="#F5F1D1" />
+            ) : (
+              <Text style={[styles.verifyText, { fontSize: buttonFontSize }]}>Verify</Text>
+            )}
           </TouchableOpacity>
 
           <View style={[styles.register, { marginTop: 7 }]}> 
             <Text style={[styles.smallText, { fontSize: smallFontSize }]}>You didn't receive a code?</Text>
-            <TouchableOpacity>
-              <Text style={[styles.registerText, { fontSize: smallFontSize }]}>
-                {" "}Send a new one
+            <TouchableOpacity onPress={resendCode} disabled={resending || cooldown > 0}>
+              <Text
+                style={[
+                  styles.registerText,
+                  { fontSize: smallFontSize },
+                  (resending || cooldown > 0) && styles.disabledText,
+                ]}
+              >
+                {" "}
+                {resending ? "Sending..." : cooldown > 0 ? `Send a new one (${cooldown}s)` : "Send a new one"}
               </Text>
             </TouchableOpacity>
           </View>
+
+          {!!message && (
+            <Text
+              style={[
+                styles.statusText,
+                { fontSize: smallFontSize },
+                isError && styles.errorText,
+              ]}
+            >
+              {message}
+            </Text>
+          )}
         </View>
       </View>
     </ImageBackground>

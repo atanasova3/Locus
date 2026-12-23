@@ -74,6 +74,18 @@ const styles = StyleSheet.create({
     color: "#F5F1D1",
     fontWeight: "600",
   },
+  disabledText: {
+    opacity: 0.5,
+  },
+  statusText: {
+    width: "100%",
+    marginTop: 8,
+    color: "#F5F1D1",
+  },
+  errorText: {
+    color: "#FF9C8F",
+    fontWeight: "600",
+  },
 });
 
 export default styles;

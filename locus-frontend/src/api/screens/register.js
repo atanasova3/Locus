@@ -25,6 +25,12 @@ import { registerUser } from "../services/authService";
 
 WebBrowser.maybeCompleteAuthSession();
 
+// Alert is silent on web
+function showError(message) {
+  if (Platform.OS === "web") window.alert(message);
+  else Alert.alert("Error", message);
+}
+
 
 
 export default function RegisterScreen({ navigation }) {
@@ -32,6 +38,7 @@ export default function RegisterScreen({ navigation }) {
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false); 
+  const [isSending, setIsSending] = useState(false);
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -58,37 +65,30 @@ export default function RegisterScreen({ navigation }) {
   } = getAuthLayoutMetrics(width, height, "register");
 
   const handleRegister = async () => {
-    if (!username || !email || !password) {
-      Alert.alert(
-        "Error",
-        "Please fill in all fields."
-      );
+    if (isSending) return;
 
+    if (!username || !email || !password) {
+      showError("Please fill in all fields.");
       return;
     }
 
+    setIsSending(true);
     try {
-      await registerUser({
+      const result = await registerUser({
         username,
         email,
         password,
       });
 
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Home" }],
+      navigation.navigate("Verification", {
+        email: result?.email || email.trim().toLowerCase(),
+        password,
       });
     } catch (error) {
-      Alert.alert(
-        "Error",
-        error.message ||
-          "An error occurred. Please try again later."
-      );
-
-      console.error(
-        "Registration error:",
-        error
-      );
+      showError(error.message || "An error occurred. Please try again later.");
+      console.error("Registration error:", error);
+    } finally {
+      setIsSending(false);
     }
   };
 const handleGoogleSignIn = async () => {
@@ -394,6 +394,7 @@ const handleGoogleSignIn = async () => {
                   },
                 ]}
                 onPress={handleRegister}
+                disabled={isSending}
                 activeOpacity={0.8}
               >
                 <Text
