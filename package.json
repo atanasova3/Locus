@@ -5,20 +5,13 @@
     "frontend:android": "npm --prefix locus-frontend run android",
     "frontend:ios": "npm --prefix locus-frontend run ios",
     "frontend:web": "npm --prefix locus-frontend run web",
-    "backend:start": "npm --prefix locus-backend start"
+    "backend:start": "npm --prefix locus-backend start",
+    "backend:dev": "npm --prefix locus-backend run dev",
+    "backend:test": "npm --prefix locus-backend test",
+    "frontend:lint": "npm --prefix locus-frontend run lint",
+    "install:all": "npm install --prefix locus-backend && npm install --prefix locus-frontend",
+    "format": "npm --prefix locus-backend run format && npm --prefix locus-frontend run format",
+    "format:check": "npm --prefix locus-backend run format:check && npm --prefix locus-frontend run format:check"
   },
-  "dependencies": {
-    "@expo/metro-runtime": "~57.0.12",
-    "@supabase/supabase-js": "^2.112.3",
-    "cors": "^2.8.6",
-    "dotenv": "^17.4.2",
-    "expo": "~57.0.33",
-    "expo-auth-session": "~57.0.17",
-    "expo-crypto": "~57.0.4",
-    "expres": "^0.0.5",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "react-native": "0.86.3",
-    "react-native-web": "^0.21.0"
-  }
+  "name": "locus"
 }

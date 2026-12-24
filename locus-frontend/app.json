@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "locus-frontend",
-    "slug": "locus-frontend",
+    "name": "Locus",
+    "slug": "locus",
     "scheme": "locus",
     "version": "1.0.0",
     "orientation": "portrait",
