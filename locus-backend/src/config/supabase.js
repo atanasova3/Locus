@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("./env");
 
 const { createClient } = require("@supabase/supabase-js");
 
@@ -18,18 +18,21 @@ const supabaseServiceRoleKey = (
 
 const hasSupabaseCredentials = Boolean(supabaseUrl && supabaseKey);
 
-const supabaseAdminClient =
-  hasSupabaseCredentials
-    ? createClient(
-        supabaseUrl,
-        supabaseServiceRoleKey || supabaseKey
-      )
-    : null;
+// Server clients keep no session
+const serverOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 
-const supabaseAuthClient =
-  hasSupabaseCredentials
-    ? createClient(supabaseUrl, supabaseKey)
-    : null;
+const supabaseAdminClient = hasSupabaseCredentials
+  ? createClient(supabaseUrl, supabaseServiceRoleKey || supabaseKey, serverOptions)
+  : null;
+
+const supabaseAuthClient = hasSupabaseCredentials
+  ? createClient(supabaseUrl, supabaseKey, serverOptions)
+  : null;
+
+// One client per sign-in, so sessions never mix
+function sessionClient() {
+  return hasSupabaseCredentials ? createClient(supabaseUrl, supabaseKey, serverOptions) : null;
+}
 
 module.exports = {
   supabaseUrl,
@@ -38,4 +41,5 @@ module.exports = {
   hasSupabaseCredentials,
   supabaseAdminClient,
   supabaseAuthClient,
+  sessionClient,
 };

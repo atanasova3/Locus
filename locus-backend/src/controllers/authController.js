@@ -4,81 +4,55 @@ const {
   verifyRegistration,
   loginUser,
 } = require("../services/authService");
+const { sendError } = require("../utils/httpError");
 
-function sendError(res, error, label) {
-  console.error(label, error.message);
-  return res.status(error.statusCode || 500).json({
-    error: error.message || "Internal server error",
-  });
-}
+const text = (value) => (typeof value === "string" ? value : "");
 
-async function register(req, res) {
-  const { username, email, password } = req.body;
-
-  if (!username || !email || !password) {
-    return res.status(400).json({ error: "Missing required fields" });
+exports.register = async (req, res) => {
+  const { username, email, password } = req.body || {};
+  if (!text(username).trim() || !text(email).trim() || !text(password)) {
+    return res.status(400).json({ error: "Please fill in all fields." });
   }
 
   try {
-    const result = await startRegistration({ username, email, password });
-    return res.status(200).json(result);
+    res.json(await startRegistration({ username: username.trim().slice(0, 60), email, password }));
   } catch (error) {
-    return sendError(res, error, "Error registering user:");
+    sendError(res, error, { label: "REGISTER ERROR:", message: error.message });
   }
-}
+};
 
-async function verify(req, res) {
-  const { registrationId, code } = req.body;
-
-  if (!registrationId || !code) {
+exports.verify = async (req, res) => {
+  const { registrationId, code } = req.body || {};
+  if (!text(registrationId) || !text(code)) {
     return res.status(400).json({ error: "Missing registration id or code" });
   }
 
   try {
-    return res.status(200).json(await verifyRegistration({ registrationId, code }));
+    res.json(await verifyRegistration({ registrationId, code }));
   } catch (error) {
-    return sendError(res, error, "Error verifying code:");
+    sendError(res, error, { label: "VERIFY ERROR:", message: error.message });
   }
-}
+};
 
-async function resend(req, res) {
-  if (!req.body.registrationId) {
-    return res.status(400).json({ error: "Missing registration id" });
-  }
+exports.resend = async (req, res) => {
+  const { registrationId } = req.body || {};
+  if (!text(registrationId)) return res.status(400).json({ error: "Missing registration id" });
 
   try {
-    return res.status(200).json(await resendRegistrationCode({ registrationId: req.body.registrationId }));
+    res.json(await resendRegistrationCode({ registrationId }));
   } catch (error) {
-    return sendError(res, error, "Error resending code:");
+    sendError(res, error, { label: "RESEND ERROR:", message: error.message });
   }
-}
+};
 
-async function login(req, res) {
-  const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ error: "Missing required fields" });
-  }
+exports.login = async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!text(email) || !text(password))
+    return res.status(400).json({ error: "Missing email or password" });
 
   try {
-    const result = await loginUser({
-      email,
-      password,
-    });
-
-    return res.status(200).json(result);
+    res.json(await loginUser({ email, password }));
   } catch (error) {
-    console.error("Error logging in user:", error);
-
-    return res.status(error.statusCode || 500).json({
-      error: error.message || "Internal server error",
-    });
+    sendError(res, error, { label: "LOGIN ERROR:", message: error.message });
   }
-}
-
-module.exports = {
-  register,
-  verify,
-  resend,
-  login,
 };

@@ -1,19 +1,16 @@
 const { supabaseAdminClient } = require("../config/supabase");
+const { httpError } = require("../utils/httpError");
 
 // Account trips
 
 const BUCKET = "user-trips";
 let bucketReady = null;
-
-function storageError(message, status = 500) {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-}
+const MAX_TRIPS = 200;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 function client() {
   if (!supabaseAdminClient) {
-    throw storageError("Supabase is not configured on the server.", 503);
+    throw httpError("Supabase is not configured on the server.", 503);
   }
   return supabaseAdminClient;
 }
@@ -33,13 +30,6 @@ async function ensureBucket() {
   return bucketReady;
 }
 
-async function userFromToken(token) {
-  if (!token) throw storageError("Sign in to sync your trips.", 401);
-  const { data, error } = await client().auth.getUser(token);
-  if (error || !data?.user?.id) throw storageError("Your session has expired. Sign in again.", 401);
-  return data.user;
-}
-
 function fileFor(userId) {
   return `${userId}.json`;
 }
@@ -48,7 +38,11 @@ async function readTrips(userId) {
   await ensureBucket();
   const { data, error } = await client().storage.from(BUCKET).download(fileFor(userId));
   if (error) {
-    if (/not.?found|does not exist|404/i.test(`${error.message} ${error.statusCode || ""} ${error.status || ""}`)) {
+    if (
+      /not.?found|does not exist|404/i.test(
+        `${error.message} ${error.statusCode || ""} ${error.status || ""}`
+      )
+    ) {
       return [];
     }
     throw error;
@@ -79,25 +73,27 @@ function mergeTrips(a, b) {
 async function writeTrips(userId, trips) {
   await ensureBucket();
   const body = JSON.stringify({ trips, updatedAt: new Date().toISOString() });
-  const { error } = await client()
-    .storage.from(BUCKET)
-    .upload(fileFor(userId), Buffer.from(body), {
-      contentType: "application/json",
-      upsert: true,
-    });
+  const { error } = await client().storage.from(BUCKET).upload(fileFor(userId), Buffer.from(body), {
+    contentType: "application/json",
+    upsert: true,
+  });
   if (error) throw error;
 }
 
-async function getSavedTrips(token) {
-  const user = await userFromToken(token);
+async function getSavedTrips(user) {
   return readTrips(user.id);
 }
 
-async function syncSavedTrips(token, trips) {
-  const user = await userFromToken(token);
-  const incoming = Array.isArray(trips) ? trips : [];
+async function syncSavedTrips(user, trips) {
+  if (trips !== undefined && !Array.isArray(trips)) throw httpError("trips must be a list.", 400);
+  const incoming = trips || [];
+  if (incoming.length > MAX_TRIPS) throw httpError(`You can keep at most ${MAX_TRIPS} trips.`, 413);
+
   const stored = await readTrips(user.id);
-  const merged = mergeTrips(stored, incoming);
+  const merged = mergeTrips(stored, incoming).slice(0, MAX_TRIPS);
+  if (Buffer.byteLength(JSON.stringify(merged)) > MAX_FILE_BYTES) {
+    throw httpError("Your saved trips are too large to sync.", 413);
+  }
 
   if (JSON.stringify(merged) !== JSON.stringify(stored)) {
     await writeTrips(user.id, merged);

@@ -1,71 +1,60 @@
-const {
-  generateTrip,
-  chatAboutTrip,
-  chatAboutTripStream,
-} = require("../services/tripService");
+const { generateTrip } = require("../services/tripService");
+const { chatAboutTrip, chatAboutTripStream } = require("../services/chatService");
+const { sendError } = require("../utils/httpError");
+
+const nowOf = (body) => (typeof body?.now === "string" ? body.now : "");
 
 exports.generate = async (req, res) => {
   try {
-    const trip = await generateTrip(req.body.answers || {});
-    res.json({ trip });
+    res.json({ trip: await generateTrip(req.body?.answers) });
   } catch (err) {
-  console.error("TRIP ERROR:", err);
-  res.status(500).json({ error: "Could not generate trip", detail: err.message });
-}
+    sendError(res, err, { label: "TRIP ERROR:", message: "Could not generate trip" });
+  }
 };
 
 // Streamed chat
 exports.chatStream = async (req, res) => {
-  const { trip, message, history, voice, now } = req.body || {};
+  const { trip, message, history } = req.body || {};
   let started = false;
-
-  res.setHeader("Content-Type", "text/plain; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("X-Accel-Buffering", "no");
 
   try {
     await chatAboutTripStream({
       trip,
       message,
       history,
-      voice: voice === true,
-      now: typeof now === "string" ? now : "",
+      voice: req.body?.voice === true,
+      now: nowOf(req.body),
       onDelta: (text) => {
         if (!text) return;
+        if (!started) {
+          res.setHeader("Content-Type", "text/plain; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("X-Accel-Buffering", "no");
+        }
         started = true;
         res.write(text);
       },
     });
-
+    if (!started) res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.end();
   } catch (err) {
-    console.error("TRIP CHAT STREAM ERROR:", err.message);
-
     if (started) {
+      console.error("TRIP CHAT STREAM ERROR:", err.message);
       res.end();
       return;
     }
-
-    res.status(err.status || 500).json({
-      error: "Could not answer the question",
-      detail: err.message,
+    sendError(res, err, {
+      label: "TRIP CHAT STREAM ERROR:",
+      message: "Could not answer the question",
     });
   }
 };
 
 exports.chat = async (req, res) => {
   try {
-    const { trip, message, mode, history, now } = req.body || {};
-    const result = await chatAboutTrip({
-      trip,
-      message,
-      mode,
-      history,
-      now: typeof now === "string" ? now : "",
-    });
-    res.json(result);
+    const { trip, message, mode, history } = req.body || {};
+    res.json(await chatAboutTrip({ trip, message, mode, history, now: nowOf(req.body) }));
   } catch (err) {
-    console.error("TRIP CHAT ERROR:", err);
-    res.status(500).json({ error: "Could not update the trip", detail: err.message });
+    sendError(res, err, { label: "TRIP CHAT ERROR:", message: "Could not update the trip" });
   }
 };

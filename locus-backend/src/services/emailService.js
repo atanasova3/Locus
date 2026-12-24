@@ -1,3 +1,5 @@
+const { httpError } = require("../utils/httpError");
+
 const RESEND_URL = "https://api.resend.com/emails";
 
 function codeEmail(code) {
@@ -13,8 +15,11 @@ function codeEmail(code) {
 async function sendVerificationCode(email, code) {
   const key = process.env.RESEND_API_KEY;
 
-  // Dev fallback
   if (!key) {
+    if (process.env.NODE_ENV === "production") {
+      throw httpError("Email sending is not configured on the server.", 503);
+    }
+    // Dev fallback
     console.warn(`RESEND_API_KEY is missing. Verification code for ${email}: ${code}`);
     return;
   }
@@ -37,9 +42,7 @@ async function sendVerificationCode(email, code) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     console.error("Resend error:", res.status, body);
-    const error = new Error("We could not send the verification email. Try again later.");
-    error.statusCode = 502;
-    throw error;
+    throw httpError("We could not send the verification email. Try again later.", 502);
   }
 }
 

@@ -1,4 +1,8 @@
 const { arrivalStory, nearbyRemark, legIntro } = require("../services/guideService");
+const { sendError } = require("../utils/httpError");
+
+const finite = (value) =>
+  value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : undefined;
 
 function point(body) {
   const lat = Number(body?.lat);
@@ -30,14 +34,19 @@ exports.narrate = async (req, res) => {
       result = await arrivalStory(stop, stopFrom(body.nextStop));
     } else if (body.event === "leg") {
       if (!stop) return res.status(400).json({ error: "No stop given" });
-      result = await legIntro(stop, { distance: body.distance, direction: body.direction });
+      result = await legIntro(stop, {
+        distance: finite(body.distance),
+        direction: typeof body.direction === "string" ? body.direction.slice(0, 40) : "",
+      });
     } else if (body.event === "nearby") {
       const here = point(body);
       if (!here) return res.status(400).json({ error: "No position given" });
       result = await nearbyRemark({
         point: here,
-        heading: body.heading,
-        told: Array.isArray(body.told) ? body.told.slice(-200) : [],
+        heading: finite(body.heading),
+        told: Array.isArray(body.told)
+          ? body.told.slice(-200).map((t) => String(t).slice(0, 200))
+          : [],
         skip: stop ? [stop.title] : [],
       });
     } else {
@@ -47,7 +56,6 @@ exports.narrate = async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json(result || { text: null });
   } catch (err) {
-    console.error("GUIDE ERROR:", err.message);
-    res.status(500).json({ error: "The guide could not talk right now", detail: err.message });
+    sendError(res, err, { label: "GUIDE ERROR:", message: "The guide could not talk right now" });
   }
 };

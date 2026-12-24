@@ -1,11 +1,12 @@
+const crypto = require("crypto");
 const {
   hasSupabaseCredentials,
   supabaseAdminClient,
-  supabaseAuthClient,
   supabaseServiceRoleKey,
+  sessionClient,
 } = require("../config/supabase");
-const crypto = require("crypto");
 const { sendVerificationCode } = require("./emailService");
+const { httpError } = require("../utils/httpError");
 
 const CODE_LENGTH = 4;
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -20,68 +21,51 @@ const pending = new Map();
 const emailSends = new Map();
 
 function assertSupabaseReady() {
-  if (!hasSupabaseCredentials) {
-    const error = new Error(
-      "Supabase URL or key is not defined in environment variables"
-    );
-
-    error.statusCode = 500;
-
-    throw error;
-  }
+  if (!hasSupabaseCredentials)
+    throw httpError("Supabase URL or key is not defined in environment variables", 500);
+  // Creating confirmed users needs the secret key
+  if (!supabaseServiceRoleKey) throw httpError("SUPABASE_SECRET_KEY is not set on the server", 500);
 }
 
 function mapStatusCode(message) {
-  if (/already (?:been )?registered|already exists/i.test(message)) {
-    return 409;
-  }
-
-  if (/rate limit/i.test(message)) {
-    return 429;
-  }
-
+  if (/already (?:been )?registered|already exists/i.test(message)) return 409;
+  if (/rate limit/i.test(message)) return 429;
   return 400;
 }
 
-async function registerUser({ username, email, password }) {
-  assertSupabaseReady();
-
-  const payload = {
+async function createConfirmedUser({ username, email, password }) {
+  const { data, error } = await supabaseAdminClient.auth.admin.createUser({
     email,
     password,
-    options: {
-      data: {
-        username,
-      },
-    },
-  };
-
-  const { data, error } = supabaseServiceRoleKey
-    ? await supabaseAdminClient.auth.admin.createUser({
-        email: payload.email,
-        password: payload.password,
-        email_confirm: true,
-        user_metadata: payload.options.data,
-      })
-    : await supabaseAuthClient.auth.signUp(payload);
+    email_confirm: true,
+    user_metadata: { username },
+  });
 
   if (error) {
-    const mappedError = new Error(error.message);
-    mappedError.statusCode = mapStatusCode(error.message);
-
-    throw mappedError;
+    const status = mapStatusCode(error.message);
+    throw httpError(
+      status === 409 ? "This email already has an account. Log in instead." : error.message,
+      status
+    );
   }
-
-  return {
-    message: "User registered successfully",
-    user: data.user,
-  };
+  return data.user;
 }
 
-function httpError(message, statusCode) {
-  const error = new Error(message);
-  error.statusCode = statusCode;
-  return error;
+async function signIn(email, password) {
+  const { data, error } = await sessionClient().auth.signInWithPassword({ email, password });
+  if (error) throw httpError(error.message, 401);
+  return data;
+}
+
+// Only what the app needs to restore the session
+function sessionTokens(session) {
+  return session
+    ? {
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        expires_at: session.expires_at,
+      }
+    : null;
 }
 
 function hashCode(code) {
@@ -93,7 +77,9 @@ function newCode() {
 }
 
 function normalizeEmail(email) {
-  return String(email || "").trim().toLowerCase();
+  return String(email || "")
+    .trim()
+    .toLowerCase();
 }
 
 function cleanup() {
@@ -114,7 +100,10 @@ function checkEmailQuota(email) {
 
   const wait = RESEND_COOLDOWN_MS - (now - log.lastAt);
   if (wait > 0) {
-    throw httpError(`Please wait ${Math.ceil(wait / 1000)} seconds before asking for a new code.`, 429);
+    throw httpError(
+      `Please wait ${Math.ceil(wait / 1000)} seconds before asking for a new code.`,
+      429
+    );
   }
   if (log.count >= MAX_SENDS_PER_EMAIL) {
     throw httpError("Too many codes were sent to this email. Try again in an hour.", 429);
@@ -190,44 +179,25 @@ async function verifyRegistration({ registrationId, code }) {
     throw httpError("The code is not correct.", 400);
   }
 
-  const result = await registerUser({
-    username: entry.username,
-    email: entry.email,
-    password: entry.password,
-  });
+  const user = await createConfirmedUser(entry);
 
   // Drop every attempt for this email
   for (const [id, other] of pending) {
     if (other.email === entry.email) pending.delete(id);
   }
 
-  return result;
+  const { session } = await signIn(entry.email, entry.password);
+  return { message: "User registered successfully", user, session: sessionTokens(session) };
 }
 
 async function loginUser({ email, password }) {
-  assertSupabaseReady();
-
-  const { data, error } = await supabaseAuthClient.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) {
-    const mappedError = new Error(error.message);
-    mappedError.statusCode = 401;
-
-    throw mappedError;
-  }
-
-  return {
-    message: "User logged in successfully",
-    user: data.user,
-    session: data.session,
-  };
+  if (!hasSupabaseCredentials)
+    throw httpError("Supabase URL or key is not defined in environment variables", 500);
+  const { user, session } = await signIn(normalizeEmail(email), password);
+  return { message: "User logged in successfully", user, session: sessionTokens(session) };
 }
 
 module.exports = {
-  registerUser,
   startRegistration,
   resendRegistrationCode,
   verifyRegistration,

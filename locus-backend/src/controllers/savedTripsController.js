@@ -1,19 +1,13 @@
 const { getSavedTrips, syncSavedTrips } = require("../services/savedTripsService");
+const { sendError } = require("../utils/httpError");
 
-function tokenOf(req) {
-  const header = String(req.get("authorization") || "");
-  return header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-}
-
-function fail(res, err) {
-  console.error("SAVED TRIPS ERROR:", err.message);
-  res.status(err.status || 500).json({ error: "Could not sync your trips", detail: err.message });
-}
+const fail = (res, err) =>
+  sendError(res, err, { label: "SAVED TRIPS ERROR:", message: "Could not sync your trips" });
 
 exports.list = async (req, res) => {
   try {
     res.set("Cache-Control", "no-store");
-    res.json({ trips: await getSavedTrips(tokenOf(req)) });
+    res.json({ trips: await getSavedTrips(req.user) });
   } catch (err) {
     fail(res, err);
   }
@@ -22,7 +16,7 @@ exports.list = async (req, res) => {
 exports.sync = async (req, res) => {
   try {
     res.set("Cache-Control", "no-store");
-    res.json({ trips: await syncSavedTrips(tokenOf(req), req.body?.trips) });
+    res.json({ trips: await syncSavedTrips(req.user, req.body?.trips) });
   } catch (err) {
     fail(res, err);
   }

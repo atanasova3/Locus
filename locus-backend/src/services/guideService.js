@@ -1,7 +1,6 @@
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { writeGuideText } = require("./tripService");
+const { writeGuideText } = require("../llm/guideWriter");
 
 // Tour guide
 
@@ -12,17 +11,19 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const AREA_TTL_MS = 7 * DAY_MS;
 const STORY_TTL_MS = 7 * DAY_MS;
 const MAX_CACHE = 500;
+const MAX_TEXT_CACHE = 3000;
 const AREA_STEP = 0.01;
 const AREA_RADIUS_M = 3000;
 
-const CACHE_FILE = path.join(os.tmpdir(), "locus-guide-cache.json");
+const CACHE_FILE =
+  process.env.GUIDE_CACHE_FILE || path.join(__dirname, "../../.cache/guide-cache.json");
 
 const areaCache = new Map();
 const textCache = new Map();
 const storyCache = new Map();
 
-function remember(cache, key, value) {
-  if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+function remember(cache, key, value, limit = MAX_CACHE) {
+  while (cache.size >= limit) cache.delete(cache.keys().next().value);
   cache.set(key, { at: Date.now(), value });
   return value;
 }
@@ -40,6 +41,7 @@ function loadDiskCache() {
     for (const [k, v] of saved.texts || []) textCache.set(Number(k), v);
     for (const [k, v] of saved.stories || []) storyCache.set(k, v);
   } catch (e) {
+    // no cache yet
   }
 }
 
@@ -52,7 +54,10 @@ function saveDiskCache() {
       texts: [...textCache.entries()],
       stories: [...storyCache.entries()],
     });
-    fs.promises.writeFile(CACHE_FILE, data).catch(() => {});
+    fs.promises
+      .mkdir(path.dirname(CACHE_FILE), { recursive: true })
+      .then(() => fs.promises.writeFile(CACHE_FILE, data))
+      .catch((e) => console.error("GUIDE CACHE NOT SAVED:", e.message));
   }, 2000);
   saveTimer.unref?.();
 }
@@ -96,7 +101,9 @@ async function wikiRequest(params) {
     if (res.status === 429) {
       const seconds = Number(res.headers.get("retry-after"));
       console.error("WIKIPEDIA RATE LIMIT: waiting before the next lookup");
-      return { retryAfterMs: Math.min(10000, (Number.isFinite(seconds) ? seconds : 2) * 1000 + 300) };
+      return {
+        retryAfterMs: Math.min(10000, (Number.isFinite(seconds) ? seconds : 2) * 1000 + 300),
+      };
     }
     if (!res.ok) return null;
     return await res.json();
@@ -116,7 +123,8 @@ function distanceMeters(a, b) {
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -132,7 +140,16 @@ function bearing(a, b) {
 function sideOf(from, to, heading) {
   const target = bearing(from, to);
   if (!Number.isFinite(heading)) {
-    const names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+    const names = [
+      "north",
+      "north-east",
+      "east",
+      "south-east",
+      "south",
+      "south-west",
+      "west",
+      "north-west",
+    ];
     return `to the ${names[Math.round(target / 45) % 8]}`;
   }
   const turn = ((target - heading + 540) % 360) - 180;
@@ -160,7 +177,12 @@ async function areaPlaces(point) {
   });
   if (!data?.query?.geosearch) return [];
 
-  const places = data.query.geosearch.map((p) => ({ id: p.pageid, title: p.title, lat: p.lat, lng: p.lon }));
+  const places = data.query.geosearch.map((p) => ({
+    id: p.pageid,
+    title: p.title,
+    lat: p.lat,
+    lng: p.lon,
+  }));
   remember(areaCache, key, places);
   saveDiskCache();
   return places;
@@ -188,15 +210,20 @@ async function articleTexts(ids) {
     });
     for (const page of Object.values(data?.query?.pages || {})) {
       const disambiguation = page.pageprops && page.pageprops.disambiguation !== undefined;
-      textCache.set(Number(page.pageid), {
-        at: Date.now(),
-        value: disambiguation
+      remember(
+        textCache,
+        Number(page.pageid),
+        disambiguation
           ? null
           : {
               description: page.description || "",
-              extract: String(page.extract || "").replace(/\s+/g, " ").trim().slice(0, 2500),
+              extract: String(page.extract || "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, 2500),
             },
-      });
+        MAX_TEXT_CACHE
+      );
     }
     if (data) saveDiskCache();
   }
@@ -212,10 +239,12 @@ async function richText(id, text) {
     explaintext: "1",
     exsectionformat: "plain",
   });
-  const body = String(data?.query?.pages?.[id]?.extract || "").replace(/\s+/g, " ").trim();
+  const body = String(data?.query?.pages?.[id]?.extract || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!body) return text;
   const rich = { ...text, extract: body.slice(0, 3500), rich: true };
-  textCache.set(Number(id), { at: Date.now(), value: rich });
+  remember(textCache, Number(id), rich, MAX_TEXT_CACHE);
   saveDiskCache();
   return rich;
 }
@@ -223,11 +252,12 @@ async function richText(id, text) {
 // Stop matching
 
 const GENERIC_WORDS = new Set(
-  ("the and visit walk walking explore tour stroll see view lunch dinner breakfast coffee break " +
+  (
+    "the and visit walk walking explore tour stroll see view lunch dinner breakfast coffee break " +
     "travel metro tram bus taxi train ride back return to from at near area district old new " +
     "central centre center city town square plaza street park garden gardens edge time free " +
-    "san santa sant saint del los las les des della der die das von van the evening morning afternoon")
-    .split(" ")
+    "san santa sant saint del los las les des della der die das von van the evening morning afternoon"
+  ).split(" ")
 );
 
 function words(text, extraGeneric = new Set()) {
@@ -259,13 +289,14 @@ function sameWord(a, b) {
 }
 
 const KIND_WORDS = new Set(
-  ("museum museo museu musee museums church iglesia esglesia chiesa eglise cathedral catedral cattedrale " +
+  (
+    "museum museo museu musee museums church iglesia esglesia chiesa eglise cathedral catedral cattedrale " +
     "palace palacio palau palazzo palais tower torre torres beach playa platja spiaggia plage market mercado " +
     "mercat mercato marche jardines jardin jardi giardino giardini bridge puente pont ponte basilica monastery " +
     "convent castle castillo castell castello chateau fountain fuente fontana real royal national nacional " +
     "gallery galeria galleria theatre theater teatro teatre opera library biblioteca university universidad " +
-    "art arts artes arte fine")
-    .split(" ")
+    "art arts artes arte fine"
+  ).split(" ")
 );
 
 const NO_STORY =
@@ -273,7 +304,10 @@ const NO_STORY =
 
 function placeName(title) {
   return String(title || "")
-    .replace(/^(walk|travel|head|go|metro|tram|bus|taxi|train|ride)\s+(back\s+)?(to|towards?)\s+/i, "")
+    .replace(
+      /^(walk|travel|head|go|metro|tram|bus|taxi|train|ride)\s+(back\s+)?(to|towards?)\s+/i,
+      ""
+    )
     .replace(/^(visit|explore|see|tour|stroll( through| around)?|admire|discover)\s+(the\s+)?/i, "")
     .replace(/^(morning|afternoon|evening|late afternoon)\s*:\s*/i, "")
     .trim();
@@ -293,7 +327,12 @@ async function articleForStop(stop) {
 async function findArticle(stop) {
   const point = { lat: Number(stop.lat), lng: Number(stop.lng) };
   const name = placeName(stop.title);
-  if (!name || NO_STORY.test(stop.title) || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)) {
+  if (
+    !name ||
+    NO_STORY.test(stop.title) ||
+    !Number.isFinite(point.lat) ||
+    !Number.isFinite(point.lng)
+  ) {
     return null;
   }
 
@@ -310,7 +349,9 @@ async function findArticle(stop) {
     const coverage = have.length ? matched.length / have.length : 0;
     const accepted =
       distinctive > 0 ||
-      (kinds > 0 && coverage >= 0.5 && (place.distance <= 150 || (coverage === 1 && place.distance <= 400)));
+      (kinds > 0 &&
+        coverage >= 0.5 &&
+        (place.distance <= 150 || (coverage === 1 && place.distance <= 400)));
     return { ...place, score: distinctive * 2 + kinds, accepted, coverage };
   };
 
@@ -331,13 +372,18 @@ Every fact you state (dates, names, numbers, materials, who built it and why) mu
 Do not greet the traveler, do not write "the most surprising fact is", and do not end with a question or an offer to help.`;
 
 function cleanDescription(text) {
-  return String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  return String(text || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 400);
 }
 
 async function arrivalStory(stop, nextStop) {
   const key = `arrive|${String(stop.title).toLowerCase()}|${Number(stop.lat).toFixed(3)},${Number(stop.lng).toFixed(3)}`;
   const cached = recall(storyCache, key, STORY_TTL_MS);
-  const after = nextStop?.title ? ` When you are ready, we head on to ${placeName(nextStop.title) || nextStop.title}.` : "";
+  const after = nextStop?.title
+    ? ` When you are ready, we head on to ${placeName(nextStop.title) || nextStop.title}.`
+    : "";
   if (cached) return { ...cached, text: `${cached.text}${after}` };
 
   const article = await articleForStop(stop);
@@ -360,7 +406,11 @@ ${plan || "(no notes)"}
 ${VOICE_RULES}`;
 
   const text = await writeGuideText(prompt, article ? 350 : 180);
-  const story = { text, source: article ? article.title : null, placeId: article ? article.id : null };
+  const story = {
+    text,
+    source: article ? article.title : null,
+    placeId: article ? article.id : null,
+  };
   remember(storyCache, key, story);
   saveDiskCache();
   return { ...story, text: `${text}${after}` };
@@ -399,11 +449,18 @@ ${VOICE_RULES}`,
   const where = sideOf(point, place, Number(heading));
   const meters = Math.max(10, Math.round(place.distance / 10) * 10);
   const lead =
-    where === "straight ahead" ? "Straight ahead" : where === "behind you" ? "Just behind you" : where.charAt(0).toUpperCase() + where.slice(1);
+    where === "straight ahead"
+      ? "Straight ahead"
+      : where === "behind you"
+        ? "Just behind you"
+        : where.charAt(0).toUpperCase() + where.slice(1);
 
   return {
     text: `${lead}, about ${meters} metres away: ${body
-      .replace(/^(on your (left|right)|straight ahead|just behind you|behind you|to the [a-z-]+)[^:]{0,40}:\s*/i, "")
+      .replace(
+        /^(on your (left|right)|straight ahead|just behind you|behind you|to the [a-z-]+)[^:]{0,40}:\s*/i,
+        ""
+      )
       .replace(/^The /, "the ")}`,
     placeId: place.id,
     source: place.title,
@@ -413,7 +470,9 @@ ${VOICE_RULES}`,
 async function legIntro(stop, { distance, direction } = {}) {
   const article = await articleForStop(stop).catch(() => null);
   const d = article?.description;
-  const teaser = d ? ` It is ${/^[aeiou]/i.test(d) ? "an" : "a"} ${d.charAt(0).toLowerCase()}${d.slice(1)}.` : "";
+  const teaser = d
+    ? ` It is ${/^[aeiou]/i.test(d) ? "an" : "a"} ${d.charAt(0).toLowerCase()}${d.slice(1)}.`
+    : "";
   const m = Number(distance);
   const far = Number.isFinite(m)
     ? m < 1000
@@ -424,7 +483,10 @@ async function legIntro(stop, { distance, direction } = {}) {
   const how = far
     ? ` It is about ${far}${direction ? ` to the ${direction}` : ""}, roughly ${minutes} minute${minutes === 1 ? "" : "s"} on foot.`
     : "";
-  return { text: `Next up: ${placeName(stop.title) || stop.title}.${teaser}${how}`, placeId: article?.id ?? null };
+  return {
+    text: `Next up: ${placeName(stop.title) || stop.title}.${teaser}${how}`,
+    placeId: article?.id ?? null,
+  };
 }
 
 module.exports = { arrivalStory, nearbyRemark, legIntro, placesAround, articleForStop };

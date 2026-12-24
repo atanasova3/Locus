@@ -3,6 +3,7 @@ const GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const TIMEOUT_MS = 2500;
 const TTL_MS = 15 * 60 * 1000;
+const MAX_CACHE = 200;
 
 const cache = new Map();
 
@@ -94,7 +95,11 @@ async function locate(destination) {
 
   if (!hit) return null;
 
-  return { lat: hit.latitude, lng: hit.longitude, label: `${hit.name}, ${hit.country || ""}`.replace(/, $/, "") };
+  return {
+    lat: hit.latitude,
+    lng: hit.longitude,
+    label: `${hit.name}, ${hit.country || ""}`.replace(/, $/, ""),
+  };
 }
 
 function formatForecast(data, label) {
@@ -132,7 +137,9 @@ function formatForecast(data, label) {
     });
 
     if (daily.time.length < 7) {
-      lines.push("The forecast covers only the next few days; later trip days have no reliable forecast.");
+      lines.push(
+        "The forecast covers only the next few days; later trip days have no reliable forecast."
+      );
     }
   }
 
@@ -161,6 +168,7 @@ async function weatherForTrip(trip, todayIndex = 0) {
   if (!data) return "";
 
   const text = formatForecast(data, coords.label || label);
+  while (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
   cache.set(key, { at: Date.now(), text });
 
   return text;

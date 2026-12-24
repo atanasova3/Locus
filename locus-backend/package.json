@@ -1,24 +1,30 @@
 {
   "name": "locus-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Locus API: trip planning, Loki chat, voice and the GPS tour guide",
+  "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon --watch src --watch .env src/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js",
+    "format": "prettier --write src test",
+    "format:check": "prettier --check src test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@huggingface/inference": "^4.13.33",
+    "@supabase/supabase-js": "^2.117.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1",
-    "openai": "^6.48.0"
+    "express": "^5.2.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
-  }
+    "nodemon": "^3.1.14",
+    "prettier": "^3.10.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
 }

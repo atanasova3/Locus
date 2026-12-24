@@ -1,4 +1,5 @@
 const { synthesize, transcribe, publicUrl, hasKey } = require("../services/voiceService");
+const { sendError } = require("../utils/httpError");
 
 exports.status = (req, res) => {
   res.json({ enabled: hasKey() });
@@ -16,34 +17,28 @@ exports.transcribe = async (req, res) => {
     }
 
     const audio = Buffer.from(raw, "base64");
-    const text = await transcribe(audio, req.body?.mimeType);
+    const mimeType = typeof req.body?.mimeType === "string" ? req.body.mimeType.slice(0, 100) : "";
+    const text = await transcribe(audio, mimeType);
 
     res.set("Cache-Control", "no-store");
     res.json({ text });
   } catch (err) {
-    console.error("TRANSCRIBE ERROR:", err.message);
-    res.status(err.status || 500).json({
-      error: "Could not understand the question",
-      detail: err.message,
-      code: err.code || null,
+    sendError(res, err, {
+      label: "TRANSCRIBE ERROR:",
+      message: "Could not understand the question",
     });
   }
 };
 
 exports.speak = async (req, res) => {
   try {
-    const text = req.body?.text;
+    const text = typeof req.body?.text === "string" ? req.body.text : "";
     const { fileName, fromCache } = await synthesize(text);
 
     // Audio proxy
     res.set("Cache-Control", "no-store");
     res.json({ audioUrl: publicUrl(fileName, req), cached: fromCache });
   } catch (err) {
-    console.error("VOICE ERROR:", err.message);
-    res.status(err.status || 500).json({
-      error: "Could not read the text out loud",
-      detail: err.message,
-      code: err.code || null,
-    });
+    sendError(res, err, { label: "VOICE ERROR:", message: "Could not read the text out loud" });
   }
 };

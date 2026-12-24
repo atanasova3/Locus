@@ -1,8 +1,7 @@
 const crypto = require("crypto");
-const fs = require("fs");
 const fsp = require("fs/promises");
-const os = require("os");
 const path = require("path");
+const { httpError } = require("../utils/httpError");
 
 const ELEVENLABS_URL = "https://api.elevenlabs.io/v1/text-to-speech";
 
@@ -11,7 +10,7 @@ const DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
 const MAX_TEXT = 1200;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const AUDIO_DIR = path.join(os.tmpdir(), "locus-voice");
+const AUDIO_DIR = process.env.VOICE_CACHE_DIR || path.join(__dirname, "../../.cache/voice");
 
 function apiKey() {
   return (process.env.ELEVENLABS_API_KEY || "").trim();
@@ -26,12 +25,11 @@ function modelId() {
 }
 
 function noKeyError() {
-  const error = new Error(
-    "Audio mode needs an ElevenLabs key. Add ELEVENLABS_API_KEY to locus-backend/.env and restart the server."
+  return httpError(
+    "Audio mode needs an ElevenLabs key. Add ELEVENLABS_API_KEY to locus-backend/.env and restart the server.",
+    503,
+    { code: "ELEVENLABS_NO_KEY" }
   );
-  error.status = 503;
-  error.code = "ELEVENLABS_NO_KEY";
-  return error;
 }
 
 async function ensureAudioDir() {
@@ -54,12 +52,12 @@ async function pruneAudioDir() {
 }
 
 async function synthesize(text) {
-  const spoken = String(text || "").replace(/\s+/g, " ").trim();
+  const spoken = String(text || "")
+    .replace(/\s+/g, " ")
+    .trim();
 
   if (!spoken) {
-    const error = new Error("There is no text to read out.");
-    error.status = 400;
-    throw error;
+    throw httpError("There is no text to read out.", 400);
   }
 
   if (!apiKey()) throw noKeyError();
@@ -79,80 +77,73 @@ async function synthesize(text) {
     return { fileName, fromCache: true };
   }
 
-  const response = await fetch(
-    `${ELEVENLABS_URL}/${voiceId()}?output_format=mp3_44100_128`,
-    {
-      method: "POST",
-      headers: {
-        "xi-api-key": apiKey(),
-        "Content-Type": "application/json",
-        Accept: "audio/mpeg",
+  const response = await fetch(`${ELEVENLABS_URL}/${voiceId()}?output_format=mp3_44100_128`, {
+    method: "POST",
+    headers: {
+      "xi-api-key": apiKey(),
+      "Content-Type": "application/json",
+      Accept: "audio/mpeg",
+    },
+    body: JSON.stringify({
+      text: clipped,
+      model_id: modelId(),
+      voice_settings: {
+        stability: 0.45,
+        similarity_boost: 0.75,
+        style: 0.3,
+        use_speaker_boost: true,
       },
-      body: JSON.stringify({
-        text: clipped,
-        model_id: modelId(),
-        voice_settings: {
-          stability: 0.45,
-          similarity_boost: 0.75,
-          style: 0.3,
-          use_speaker_boost: true,
-        },
-      }),
-    }
-  );
+    }),
+  });
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
 
     // Quota
     if (/quota_exceeded|exceeds your quota|credits? (remaining|left)|insufficient/i.test(detail)) {
-      const error = new Error("The ElevenLabs characters for this month are used up.");
-      error.status = 402;
-      error.code = "ELEVENLABS_QUOTA";
-      throw error;
+      throw httpError("The ElevenLabs characters for this month are used up.", 402, {
+        code: "ELEVENLABS_QUOTA",
+      });
     }
 
     if (response.status === 401 || response.status === 403) {
-      const error = new Error(
-        "ElevenLabs refused the key. Check ELEVENLABS_API_KEY in locus-backend/.env."
+      throw httpError(
+        "ElevenLabs refused the key. Check ELEVENLABS_API_KEY in locus-backend/.env.",
+        502,
+        {
+          code: "ELEVENLABS_AUTH",
+        }
       );
-      error.status = 502;
-      error.code = "ELEVENLABS_AUTH";
-      throw error;
     }
 
     if (response.status === 402) {
-    const error = new Error(
-      `Your ElevenLabs plan cannot use the voice "${voiceId()}" through the API. Use a pre-made voice or upgrade.`
-    );
-    error.status = 502;
-    error.code = "ELEVENLABS_PLAN";
-    throw error;
-  }
-
-  if (response.status === 422 || response.status === 404) {
-      const error = new Error(
-        `ElevenLabs could not use the voice "${voiceId()}". Set ELEVENLABS_VOICE_ID to a voice from your account.`
+      throw httpError(
+        `Your ElevenLabs plan cannot use the voice "${voiceId()}" through the API. Use a pre-made voice or upgrade.`,
+        502,
+        { code: "ELEVENLABS_PLAN" }
       );
-      error.status = 502;
-      error.code = "ELEVENLABS_VOICE";
-      throw error;
     }
 
-    const error = new Error(
-      `ElevenLabs error ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`
+    if (response.status === 422 || response.status === 404) {
+      throw httpError(
+        `ElevenLabs could not use the voice "${voiceId()}". Set ELEVENLABS_VOICE_ID to a voice from your account.`,
+        502,
+        { code: "ELEVENLABS_VOICE" }
+      );
+    }
+
+    throw httpError(
+      `ElevenLabs error ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+      502,
+      {
+        code: "ELEVENLABS_FAILED",
+      }
     );
-    error.status = 502;
-    error.code = "ELEVENLABS_FAILED";
-    throw error;
   }
 
   const audio = Buffer.from(await response.arrayBuffer());
   if (!audio.length) {
-    const error = new Error("ElevenLabs returned empty audio.");
-    error.status = 502;
-    error.code = "ELEVENLABS_EMPTY";
-    throw error;
+    throw httpError("ElevenLabs returned empty audio.", 502, { code: "ELEVENLABS_EMPTY" });
   }
 
   await fsp.writeFile(filePath, audio);
@@ -184,17 +175,15 @@ async function transcribe(audio, mimeType) {
   if (!apiKey()) throw noKeyError();
 
   if (!audio || !audio.length) {
-    const error = new Error("The recording was empty. Hold the microphone a little longer.");
-    error.status = 400;
-    error.code = "VOICE_EMPTY_RECORDING";
-    throw error;
+    throw httpError("The recording was empty. Hold the microphone a little longer.", 400, {
+      code: "VOICE_EMPTY_RECORDING",
+    });
   }
 
   if (audio.length > MAX_AUDIO_BYTES) {
-    const error = new Error("That recording is too long. Ask a shorter question.");
-    error.status = 413;
-    error.code = "VOICE_RECORDING_TOO_LONG";
-    throw error;
+    throw httpError("That recording is too long. Ask a shorter question.", 413, {
+      code: "VOICE_RECORDING_TOO_LONG",
+    });
   }
 
   const form = new FormData();
@@ -215,42 +204,38 @@ async function transcribe(audio, mimeType) {
     const detail = await response.text().catch(() => "");
 
     if (response.status === 401 || response.status === 403) {
-      const error = new Error(
+      throw httpError(
         "Your ElevenLabs key is not allowed to transcribe speech. In ElevenLabs -> API keys, " +
-          "give this key the Speech to Text (speech_to_text) permission and restart the server."
+          "give this key the Speech to Text (speech_to_text) permission and restart the server.",
+        502,
+        { code: "ELEVENLABS_STT_PERMISSION" }
       );
-      error.status = 502;
-      error.code = "ELEVENLABS_STT_PERMISSION";
-      throw error;
     }
 
     if (response.status === 402) {
-      const error = new Error(
-        "Your ElevenLabs plan has no speech-to-text credits left. Check your usage on elevenlabs.io."
+      throw httpError(
+        "Your ElevenLabs plan has no speech-to-text credits left. Check your usage on elevenlabs.io.",
+        502,
+        { code: "ELEVENLABS_STT_PLAN" }
       );
-      error.status = 502;
-      error.code = "ELEVENLABS_STT_PLAN";
-      throw error;
     }
 
-    const error = new Error(
-      `Could not understand the question (ElevenLabs ${response.status})${
-        detail ? `: ${detail.slice(0, 200)}` : ""
-      }`
+    throw httpError(
+      `Could not understand the question (ElevenLabs ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+      502,
+      { code: "ELEVENLABS_STT_FAILED" }
     );
-    error.status = 502;
-    error.code = "ELEVENLABS_STT_FAILED";
-    throw error;
   }
 
   const data = await response.json().catch(() => null);
-  const text = String(data?.text || "").replace(/\s+/g, " ").trim();
+  const text = String(data?.text || "")
+    .replace(/\s+/g, " ")
+    .trim();
 
   if (!text) {
-    const error = new Error("I could not hear any words. Tap the microphone and ask again.");
-    error.status = 422;
-    error.code = "VOICE_NO_SPEECH";
-    throw error;
+    throw httpError("I could not hear any words. Tap the microphone and ask again.", 422, {
+      code: "VOICE_NO_SPEECH",
+    });
   }
 
   return text;
@@ -258,9 +243,7 @@ async function transcribe(audio, mimeType) {
 
 function publicUrl(fileName, req) {
   const override = (process.env.PUBLIC_API_URL || "").trim();
-  const base = override
-    ? override.replace(/\/+$/, "")
-    : `${req.protocol}://${req.get("host")}`;
+  const base = override ? override.replace(/\/+$/, "") : `${req.protocol}://${req.get("host")}`;
 
   return `${base}/voice/${fileName}`;
 }
@@ -274,5 +257,4 @@ module.exports = {
   voiceId,
   modelId,
   noKeyError,
-  fs,
 };
