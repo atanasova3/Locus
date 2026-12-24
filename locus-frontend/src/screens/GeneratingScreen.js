@@ -1,0 +1,212 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Pressable,
+  View,
+  Text,
+  Image,
+  Animated,
+  Easing,
+  StatusBar,
+  useWindowDimensions,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import generatingStyles from "../styles/generatingStyles";
+import { getGeneratingLayoutMetrics } from "../layouts/generatingLayout";
+import { generateTrip } from "../services/tripApi";
+import { saveTrip, setCurrentTripId } from "../services/tripStore";
+import { GRADIENT, GRADIENT_LOCATIONS } from "../theme/colors";
+
+export default function GeneratingScreen() {
+  const { width, height } = useWindowDimensions();
+  const layout = getGeneratingLayoutMetrics(width, height);
+  const navigation = useNavigation();
+  const { params } = useRoute();
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  const dots = useRef([
+    new Animated.Value(0.3),
+    new Animated.Value(0.3),
+    new Animated.Value(0.3),
+  ]).current;
+
+  // Dots animation
+  useEffect(() => {
+    const animations = dots.map((dot, index) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(index * 180),
+          Animated.timing(dot, {
+            toValue: 1,
+            duration: 350,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(dot, {
+            toValue: 0.3,
+            duration: 350,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      )
+    );
+
+    animations.forEach((animation) => animation.start());
+
+    return () => {
+      animations.forEach((animation) => animation.stop());
+    };
+  }, [dots]);
+
+  // Generate trip
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const trip = await generateTrip(params?.answers || {});
+        if (!trip || !Array.isArray(trip.days) || !trip.days.length) {
+          throw new Error("The plan came back empty.");
+        }
+
+        const savedTrip = await saveTrip({
+          ...trip,
+          answers: params?.answers || {},
+        });
+        await setCurrentTripId(savedTrip.id);
+
+        if (!cancelled) {
+          navigation.replace("StartTrip", { trip: savedTrip });
+        }
+      } catch (e) {
+        console.warn("Generation failed:", e?.message);
+        if (!cancelled) setError(friendlyError(e));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const retry = () => {
+    setError("");
+    setAttempt((n) => n + 1);
+  };
+
+  return (
+    <View style={generatingStyles.screen}>
+      <StatusBar barStyle="light-content" />
+
+      <LinearGradient
+        colors={GRADIENT}
+        locations={GRADIENT_LOCATIONS}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={generatingStyles.gradient}
+      >
+        <View
+          style={[
+            generatingStyles.content,
+            {
+              width: layout.contentWidth,
+              paddingHorizontal: layout.horizontalPadding,
+            },
+          ]}
+        >
+          {/* Robot illustration */}
+          <View
+            style={[generatingStyles.illustrationContainer, { height: layout.illustrationHeight }]}
+          >
+            <Image
+              source={require("../assets/images/loki-suitcase.png")}
+              resizeMode="contain"
+              style={[
+                generatingStyles.illustration,
+                {
+                  width: layout.illustrationWidth,
+                  height: layout.illustrationHeight,
+                },
+              ]}
+            />
+          </View>
+
+          {/* Generating message */}
+          <Text
+            style={[
+              generatingStyles.message,
+              {
+                fontSize: layout.messageFontSize,
+                lineHeight: layout.messageLineHeight,
+                marginTop: layout.messageMarginTop,
+              },
+            ]}
+          >
+            {error
+              ? "We could not plan your trip"
+              : "Generating offline maps and offline\nitineraries"}
+          </Text>
+
+          {error ? (
+            <View style={generatingStyles.errorBox}>
+              <Text style={generatingStyles.errorText}>{error}</Text>
+              <Pressable
+                onPress={retry}
+                style={({ pressed }) => [
+                  generatingStyles.retryButton,
+                  pressed && generatingStyles.pressed,
+                ]}
+              >
+                <Text style={generatingStyles.retryText}>Try again</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => navigation.goBack()}
+                style={({ pressed }) => [
+                  generatingStyles.backButton,
+                  pressed && generatingStyles.pressed,
+                ]}
+              >
+                <Text style={generatingStyles.backText}>Back</Text>
+              </Pressable>
+            </View>
+          ) : (
+            // Dots
+            <View
+              style={[
+                generatingStyles.dots,
+                {
+                  gap: layout.dotGap,
+                  marginTop: layout.dotsMarginTop,
+                },
+              ]}
+            >
+              {dots.map((dot, index) => (
+                <Animated.View
+                  key={index}
+                  style={[
+                    generatingStyles.dot,
+                    {
+                      width: layout.dotSize,
+                      height: layout.dotSize,
+                      opacity: dot,
+                    },
+                  ]}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      </LinearGradient>
+    </View>
+  );
+}
+
+function friendlyError(e) {
+  const message = String(e?.message || "");
+  if (/network request failed|failed to fetch|load failed|networkerror/i.test(message)) {
+    return "The Locus server could not be reached. Check that the backend is running, then try again.";
+  }
+  return message || "Something went wrong while planning the trip.";
+}

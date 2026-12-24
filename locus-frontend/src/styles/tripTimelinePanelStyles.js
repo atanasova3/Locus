@@ -1,0 +1,138 @@
+import { StyleSheet } from "react-native";
+import { COLORS } from "../theme/colors";
+
+const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: "center",
+    alignItems: "flex-start",
+    zIndex: 100,
+    elevation: 100,
+  },
+  collapsedPanel: {
+    position: "absolute",
+    left: 0,
+    bottom: 20,
+    justifyContent: "flex-start",
+    alignItems: "flex-start",
+    overflow: "hidden",
+    backgroundColor: "rgba(207, 146, 138, 0.82)",
+    borderWidth: 2,
+    borderColor: COLORS.pink,
+    shadowColor: "#3A221E",
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  collapsedPanelOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(62, 42, 38, 0.22)",
+  },
+  handle: {
+    position: "absolute",
+    right: 0,
+    top: "35%",
+    zIndex: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  timelineContent: {
+    flex: 1,
+    alignSelf: "stretch",
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
+    paddingTop: 24,
+    paddingLeft: 20,
+  },
+  planHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "stretch",
+    justifyContent: "space-between",
+    paddingRight: 14,
+    marginBottom: 10,
+  },
+  planTitle: {
+    color: COLORS.ivory,
+    fontStyle: "italic",
+    fontWeight: "700",
+    textShadowColor: "rgba(62, 42, 38, 0.55)",
+    textShadowRadius: 2,
+  },
+  planScroll: {
+    alignSelf: "stretch",
+    flex: 1,
+    marginBottom: 60,
+  },
+  planScrollContent: {
+    paddingRight: 14,
+    paddingBottom: 12,
+  },
+  stopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 9,
+    paddingRight: 6,
+  },
+  stopRowCurrent: {
+    opacity: 1,
+  },
+  stopDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+    backgroundColor: "rgba(255, 249, 230, 0.68)",
+  },
+  stopDotDone: {
+    backgroundColor: COLORS.ivory,
+  },
+  stopDotCurrent: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: COLORS.ivory,
+    backgroundColor: COLORS.ivory,
+  },
+  stopTime: {
+    color: COLORS.ivory,
+    textShadowColor: "rgba(62, 42, 38, 0.55)",
+    textShadowRadius: 2,
+  },
+  stopTitle: {
+    flex: 1,
+    color: COLORS.ivory,
+    textShadowColor: "rgba(62, 42, 38, 0.55)",
+    textShadowRadius: 2,
+  },
+  stopTitleCurrent: {
+    fontWeight: "700",
+  },
+  expandButton: {
+    position: "absolute",
+    left: 12,
+    bottom: 12,
+    minHeight: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: COLORS.cream,
+    backgroundColor: "transparent",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+  },
+  expandButtonText: {
+    color: COLORS.ivory,
+    fontSize: 16,
+    fontStyle: "italic",
+    textShadowColor: "rgba(62, 42, 38, 0.65)",
+    textShadowRadius: 2,
+  },
+});
+
+export default styles;
