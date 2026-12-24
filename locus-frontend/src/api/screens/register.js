@@ -82,6 +82,7 @@ export default function RegisterScreen({ navigation }) {
 
       navigation.navigate("Verification", {
         email: result?.email || email.trim().toLowerCase(),
+        registrationId: result?.registrationId,
         password,
       });
     } catch (error) {

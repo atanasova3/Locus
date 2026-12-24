@@ -28,26 +28,26 @@ async function register(req, res) {
 }
 
 async function verify(req, res) {
-  const { email, code } = req.body;
+  const { registrationId, code } = req.body;
 
-  if (!email || !code) {
-    return res.status(400).json({ error: "Missing email or code" });
+  if (!registrationId || !code) {
+    return res.status(400).json({ error: "Missing registration id or code" });
   }
 
   try {
-    return res.status(200).json(await verifyRegistration({ email, code }));
+    return res.status(200).json(await verifyRegistration({ registrationId, code }));
   } catch (error) {
     return sendError(res, error, "Error verifying code:");
   }
 }
 
 async function resend(req, res) {
-  if (!req.body.email) {
-    return res.status(400).json({ error: "Missing email" });
+  if (!req.body.registrationId) {
+    return res.status(400).json({ error: "Missing registration id" });
   }
 
   try {
-    return res.status(200).json(await resendRegistrationCode({ email: req.body.email }));
+    return res.status(200).json(await resendRegistrationCode({ registrationId: req.body.registrationId }));
   } catch (error) {
     return sendError(res, error, "Error resending code:");
   }

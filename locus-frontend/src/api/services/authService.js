@@ -23,17 +23,17 @@ export async function registerUser({ username, email, password }) {
   });
 }
 
-export async function resendRegistrationCode(email) {
+export async function resendRegistrationCode(registrationId) {
   return requestJson("/api/register/resend", {
     method: "POST",
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ registrationId }),
   });
 }
 
-export async function verifyRegistration({ email, code, password }) {
+export async function verifyRegistration({ registrationId, email, code, password }) {
   const result = await requestJson("/api/register/verify", {
     method: "POST",
-    body: JSON.stringify({ email, code }),
+    body: JSON.stringify({ registrationId, code }),
   });
 
   const data = await startSession({ email, password });

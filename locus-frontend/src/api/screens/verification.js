@@ -22,6 +22,7 @@ const RESEND_SECONDS = 30;
 export default function VerificationScreen({ navigation, route }) {
   const email = route?.params?.email;
   const password = route?.params?.password;
+  const registrationId = route?.params?.registrationId;
   const { width, height } = useWindowDimensions();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(""));
@@ -34,8 +35,8 @@ export default function VerificationScreen({ navigation, route }) {
 
   // No sign-up data
   useEffect(() => {
-    if (!email || !password) navigation.replace("Register");
-  }, [email, password, navigation]);
+    if (!email || !password || !registrationId) navigation.replace("Register");
+  }, [email, password, registrationId, navigation]);
 
   // Resend countdown
   useEffect(() => {
@@ -124,7 +125,7 @@ export default function VerificationScreen({ navigation, route }) {
     setVerifying(true);
     showMessage("");
     try {
-      await verifyRegistration({ email, code: value, password });
+      await verifyRegistration({ registrationId, email, code: value, password });
       navigation.reset({ index: 0, routes: [{ name: "Home" }] });
     } catch (error) {
       showMessage(error.message || "Could not verify the code.", true);
@@ -140,7 +141,7 @@ export default function VerificationScreen({ navigation, route }) {
 
     setResending(true);
     try {
-      await resendRegistrationCode(email);
+      await resendRegistrationCode(registrationId);
       setCode(Array(CODE_LENGTH).fill(""));
       setCooldown(RESEND_SECONDS);
       showMessage(`A new code was sent to ${email}`);
